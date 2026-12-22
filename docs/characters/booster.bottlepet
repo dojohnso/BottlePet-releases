@@ -1,0 +1,109 @@
+({
+  name: 'Booster',
+  smoke: '#e2683c',
+  puff: '#f7e6d4',
+
+  lines: {
+    hello: ['Booster here. All systems go.', 'Fuelled up and ready.'],
+    back: ['Welcome back to the pad.', 'Holding at T-minus you.'],
+    poke: ['Easy, I am pressurised.', 'Was that ignition?', 'Hey! Hull is polished.', 'Copy that. Poked.'],
+    woken: ['Systems coming online.', 'Not asleep. Cooling down.'],
+    petted: ['Nominal. Very nominal.', 'Hull temp rising. Nice.', 'Good for morale.'],
+    lowBattery: ['Fuel reserves low...', 'Running on fumes here.'],
+    popped: ['Unplanned disassembly.', 'That was not in the manual.'],
+    passed: ['Clean burn. Lovely.', 'We have liftoff!', 'Orbit achieved.'],
+    failed: ['Scrubbed. We go again.', 'Back to the pad, no worries.', 'Every rocket blows a few.'],
+  },
+
+  reactions: {
+    audio:  { say: 'Launch music! Ten, nine...', act: 'dance', secs: 5, fx: 'phones' },
+    image:  { say: 'Pin it up in mission control.', act: 'happy', secs: 4 },
+    code:   { say: 'Checking the flight software.', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'A long pre-flight briefing...', act: 'yawn', secs: 3, next: 'sleep' },
+    zip:    { say: 'Over-pressure! Over-pres-', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Running trajectory maths.', act: 'chew', secs: 4, fx: 'specs', shower: '0123456789+-.' },
+    video:  { say: 'Is that the launch footage?', act: 'wide', secs: 4 },
+    app:    { say: 'Not cleared for this payload.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'Cargo bay, nicely packed.', act: 'look', secs: 3 },
+    odd:    { say: 'Unknown object. Returning it.', act: 'yuck', secs: 2 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, f = s.dir * 3.5;
+    const k = Kit.colors(s, {
+      hull: '#f3efe6', shade: '#c4bcae', band: '#2a2d36', red: '#d6452f',
+      fin: '#c9412c', finDark: '#8e2a22', flame: '#ffa63a', core: '#fff1b0', leg: '#3a3d48',
+    });
+
+    const hop = m.joy && !s.air ? -Math.abs(Math.sin(s.t * 7)) * 5 : 0;
+    c.save();
+    c.translate(0, hop + (m.sit ? 3 : 0));
+
+    // exhaust flame, flickering, bigger when excited or airborne
+    const n = Math.sin(s.t * 31) * 1.5 + Math.sin(s.t * 13) * 1.5;
+    const L = m.sleep ? 3 : (s.air || m.up || m.joy ? 15 : 8) + n;
+    c.fillStyle = k.flame; c.beginPath();
+    c.moveTo(-7, -9); c.quadraticCurveTo(-6, -9 + L * .7, 0, -8 + L);
+    c.quadraticCurveTo(6, -9 + L * .7, 7, -9); c.fill();
+    c.fillStyle = k.core; c.beginPath();
+    c.moveTo(-3.5, -9); c.quadraticCurveTo(-3, -9 + L * .5, 0, -9 + L * .7);
+    c.quadraticCurveTo(3, -9 + L * .5, 3.5, -9); c.fill();
+
+    // engine nozzle
+    c.fillStyle = k.band; c.beginPath();
+    c.moveTo(-8, -13); c.lineTo(8, -13); c.lineTo(10, -8); c.lineTo(-10, -8); c.fill();
+
+    Kit.legs(c, s, k.leg, 9);
+
+    // swept rocket fins, low on the body, with a dark trailing edge
+    for (const i of [-1, 1]) {
+      c.fillStyle = k.fin; c.beginPath();
+      c.moveTo(i * 15, -34);
+      c.quadraticCurveTo(i * 24, -29, i * 30, -15);
+      c.lineTo(i * 31, -4);
+      c.quadraticCurveTo(i * 26, -8, i * 15, -12);
+      c.closePath(); c.fill();
+      c.fillStyle = k.finDark; c.beginPath();
+      c.moveTo(i * 22, -20); c.lineTo(i * 30.5, -10); c.lineTo(i * 31, -4);
+      c.quadraticCurveTo(i * 26, -8, i * 15, -12); c.lineTo(i * 15, -17);
+      c.closePath(); c.fill();
+    }
+
+    // hull
+    const g = c.createLinearGradient(-20, 0, 22, 0);
+    g.addColorStop(0, k.hull); g.addColorStop(.6, k.hull); g.addColorStop(1, k.shade);
+    c.fillStyle = g; c.beginPath();
+    c.moveTo(-20, -10); c.bezierCurveTo(-23, -35, -21, -58, -16, -64);
+    c.bezierCurveTo(-12, -74, -5, -82, 0, -84);
+    c.bezierCurveTo(5, -82, 12, -74, 16, -64);
+    c.bezierCurveTo(21, -58, 23, -35, 20, -10);
+    c.quadraticCurveTo(0, -5, -20, -10); c.fill();
+
+    c.save(); c.clip();
+    c.fillStyle = k.red; c.fillRect(-24, -90, 48, 18);
+    c.fillStyle = k.band; c.fillRect(-24, -66, 48, 5);
+    // simple, readable base: one red stripe between thin dark rings
+    c.fillRect(-24, -26, 48, 2.5);
+    c.fillStyle = k.red; c.fillRect(-24, -23.5, 48, 7);
+    c.fillStyle = k.band; c.fillRect(-24, -16.5, 48, 2.5);
+    c.restore();
+
+    // antenna that sways
+    const tx = -s.sway * 1.5 + Math.sin(s.t * 3) * 1;
+    c.strokeStyle = k.band; c.lineWidth = 1.8; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, -83); c.quadraticCurveTo(tx * .3, -87, tx, -89); c.stroke();
+    c.fillStyle = k.red; e(c, tx, -89.5, 2, 2);
+
+    Kit.arms(c, s, 20, -38, () => {
+      c.fillStyle = k.hull; e(c, 0, 6, 4.5, 8);
+      c.fillStyle = k.red; e(c, 0, 14, 4.5, 4.5);
+    });
+
+    Kit.cheeks(c, s, f, -38, 14);
+    Kit.eyes(c, s, { x: f, y: -48, gap: 8, size: .78, lid: k.hull, ink: '#1c2230' });
+    Kit.mouth(c, s, { x: f, y: -34, ink: '#1c2230' });
+    Kit.props(c, s, { x: f, eyeY: -48, gap: 8, size: .8, headY: -48, head: 23 });
+
+    c.restore();
+  },
+})
