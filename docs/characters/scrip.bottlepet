@@ -1,0 +1,101 @@
+({
+  name: 'Scrip',
+  smoke: '#f2861e',
+  puff: '#fde3c4',
+
+  lines: {
+    hello: ['Hi! Here to help.', 'Morning. Let’s get organised.'],
+    back: ['Welcome back. Water break?', 'There you are. All in order.'],
+    poke: ['Childproof, not you-proof.', 'Easy, I rattle.', 'Yes? How can I help?', 'Shake gently.'],
+    woken: ['Up! What needs doing?'],
+    petted: ['That helps, thanks.', 'Take as needed.', 'Gentle on the label.'],
+    lowBattery: ['Running low. Time to refill.', 'Plug me in before I expire.'],
+    popped: ['Cap came off. Rude.', 'Pills everywhere. I’m fine.'],
+    passed: ['Worked as directed.', 'Clean result. Nice.', 'That’s the good stuff.'],
+    failed: ['Small fix. You’ve got it.', 'Adjust and try again.', 'Side effects. We’ll sort it.'],
+  },
+
+  reactions: {
+    audio:  { say: 'Music: take twice daily.', act: 'dance', secs: 5, fx: 'phones' },
+    image:  { say: 'Lovely. Filed under nice.', act: 'happy', secs: 4 },
+    code:   { say: 'Checking interactions…', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Fine print. Very fine.', act: 'yawn', secs: 3, next: 'sleep' },
+    zip:    { say: 'Too many pills in here!', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Counting by fives…', act: 'chew', secs: 4, fx: 'specs', shower: '12345+=' },
+    video:  { say: 'Ooh. Take breaks, though.', act: 'wide', secs: 4 },
+    app:    { say: 'Not on my formulary.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'Let me sort these.', act: 'look', secs: 3 },
+    odd:    { say: 'No label? Can’t dispense.', act: 'yuck', secs: 2 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, f = s.dir * 3.5;
+    const k = Kit.colors(s, {
+      body: '#f2861e', bodyDark: '#b9540b', cap: '#f7f4ee', capDark: '#cfc8bc',
+      label: '#fffdf7', stripe: '#2f7fc1', pill: '#ffffff', pill2: '#3fa58a', shoe: '#3d4a5c',
+    });
+    const rr = (x, y, w, h, r) => {
+      c.beginPath(); c.moveTo(x + r, y); c.lineTo(x + w - r, y); c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r); c.quadraticCurveTo(x + w, y + h, x + w - r, y + h); c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r); c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y); c.closePath(); c.fill();
+    };
+
+    Kit.legs(c, s, k.shoe, 10);
+    if (m.sit) c.translate(0, 3);
+
+    // amber bottle
+    const g = c.createLinearGradient(-24, 0, 24, 0);
+    g.addColorStop(0, k.body); g.addColorStop(.6, k.body); g.addColorStop(1, k.bodyDark);
+    c.fillStyle = g; rr(-24, -62, 48, 57, 8);
+
+    // pills rattling behind the plastic
+    const r = Math.sin(s.t * 3) * 1.5 - s.sway * .6, j = (m.joy || s.air) ? Math.sin(s.t * 20) * 1.5 : 0;
+    const capsule = (x, y, a) => {
+      c.save(); c.translate(x, y); c.rotate(a);
+      c.fillStyle = k.pill; rr(-5, -2.5, 10, 5, 2.5);
+      c.fillStyle = k.pill2; rr(-5, -2.5, 5, 5, 2.4);
+      c.restore();
+    };
+    c.globalAlpha = .75;
+    capsule(-9 + r, -57 + j, .3);
+    capsule(8 + r * .7, -56 - j, -.4);
+    c.fillStyle = k.pill; e(c, -1 + r * 1.2, -58 + j * .5, 3, 2.4);
+    c.globalAlpha = 1;
+
+    // shine
+    c.fillStyle = '#ffffff'; c.globalAlpha = .28; rr(-22, -58, 3.5, 46, 1.7); c.globalAlpha = 1;
+
+    // label with a stripe
+    const lx = f * .5;
+    c.fillStyle = k.label; rr(lx - 18, -53, 36, 42, 4);
+    c.fillStyle = k.stripe; c.fillRect(lx - 18, -16.5, 36, 3.5);
+
+    Kit.arms(c, s, 25, -36, () => {
+      c.fillStyle = k.body; e(c, 0, 6, 4.5, 8);
+      c.fillStyle = k.cap; e(c, 0, 14, 4.5, 4.5);
+    });
+
+    // face on the label
+    Kit.eyes(c, s, { x: f, y: -40, gap: 8, size: .75, lid: k.label, ink: '#2a2320' });
+    Kit.mouth(c, s, { x: f, y: -26, ink: '#2a2320', inside: '#7a2a1c' });
+    Kit.cheeks(c, s, f, -31, 13);
+
+    // neck ring
+    c.fillStyle = k.bodyDark; rr(-25, -64, 50, 5, 2);
+
+    // child-safe cap that bounces, pops and slumps
+    const lift = m.big ? 5 : m.joy ? Math.abs(Math.sin(s.t * 8)) * 3 : 0;
+    const tilt = m.sleep ? -.12 : s.sway * .025 + Math.sin(s.t * 1.6) * .025;
+    c.save(); c.translate(0, -63 - lift); c.rotate(tilt);
+    const cg = c.createLinearGradient(-27, 0, 27, 0);
+    cg.addColorStop(0, k.cap); cg.addColorStop(1, k.capDark);
+    c.fillStyle = cg; rr(-27, -15, 54, 15, 4);
+    c.strokeStyle = k.capDark; c.lineWidth = 1.6; c.lineCap = 'round'; c.beginPath();
+    for (let x = -21; x <= 21; x += 6) { c.moveTo(x, -11); c.lineTo(x, -3); }
+    c.stroke();
+    c.fillStyle = k.cap; rr(-28, -17, 56, 4, 2);
+    c.restore();
+
+    Kit.props(c, s, { x: f, eyeY: -40, gap: 8, size: .8, headY: -48, head: 28 });
+  },
+})
