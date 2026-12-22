@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<!-- Made by tools/build-site.py in the app's own project. Don't edit it here.
+     Shows one character. It is always loaded in a sandboxed iframe, and the policy below blocks all network access,
+     so a character's code can draw in here and do nothing else. -->
+<html lang="en"><head><meta charset="utf-8"><title>Character</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data:">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:transparent;user-select:none;-webkit-user-select:none;cursor:pointer}canvas{display:block;width:100%;height:100%}
+#say{position:absolute;left:50%;top:12px;transform:translateX(-50%);max-width:92%;background:#fff;color:#2b1a22;border-radius:12px;padding:5px 12px;font:600 14px/1.4 ui-rounded,system-ui,sans-serif;opacity:0;transition:opacity .2s;box-shadow:0 3px 10px #0003;text-align:center}#say.on{opacity:1}</style></head>
+<body><canvas id="cv"></canvas><div id="say"></div>
+<script>// Drawing helpers shared by the characters. Everything is drawn with the feet at 0,0, facing up the
+// negative y axis, about 64 units wide and 85 tall.
+//
+// s, the pose the engine passes to draw(c, s):
+//   act   idle look walk sit sleep happy cheer dance eat chew yawn wide surf dizzy yuck sad
+//   air   true while falling, thrown or carried     near  true while a file is close
+//   t     time in seconds                           walk  step phase
+//   dir   -1 or 1, the way it faces                 sway  how far loose bits trail behind
+//   lookX, lookY  where the eyes point, -1 to 1     blink, low (battery), fx (phones specs tint puff)
+{
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, n) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * n))})`; };
+
+const Kit = {
+  ellipse(c, x, y, a, b, r = 0) { c.beginPath(); c.ellipse(x, y, a, b, r, 0, 7); c.fill(); },
+
+  // Takes named hex colours. Cycles hues for fx 'tint' and dulls them when the battery is low.
+  colors(s, list) {
+    const out = {};
+    Object.entries(list).forEach(([k, v], i) => {
+      const [r, g, b] = rgb(v), light = (Math.max(r, g, b) + Math.min(r, g, b)) / 5.1;
+      out[k] = s.fx === 'tint' ? `hsl(${(s.t * 150 + i * 30) % 360} 62% ${light}%)` : s.low ? mix(v, '#8a9094', .45) : v;
+    });
+    return out;
+  },
+
+  mood(s) {
+    const a = s.act, air = s.air, sleep = a === 'sleep' && !air;
+    return { sleep, sit: (a === 'sit' || sleep) && !air, shut: sleep || a === 'yawn', dizzy: a === 'dizzy',
+      joy: ['happy', 'cheer', 'dance', 'eat'].includes(a), big: air || a === 'wide' || s.near || a === 'surf',
+      up: air || a === 'cheer' || a === 'surf' ? 1 : s.near || a === 'dance' ? .6 : 0 };
+  },
+
+  legs(c, s, color, gap = 10) {
+    const m = Kit.mood(s), e = Kit.ellipse, w = s.walk, k = Math.sin(s.t * 14) * 3;
+    c.fillStyle = color;
+    if (s.air) { e(c, -gap, 3 + k, 6, 8); e(c, gap, 3 - k, 6, 8); }
+    else if (m.sit) { e(c, -gap - 3, -3, 9, 5); e(c, gap + 3, -3, 9, 5); }
+    else if (s.act === 'walk') {
+      const stride = Math.cos(w) * -s.dir * 6;   // a lifted foot swings the way it's facing
+      e(c, -gap + 1 + stride, -3 - Math.max(0, Math.sin(w)) * 7, 8, 5);
+      e(c, gap - 1 - stride, -3 - Math.max(0, -Math.sin(w)) * 7, 8, 5);
+    } else { e(c, -gap, -3, 8, 5); e(c, gap, -3, 8, 5); }
+  },
+
+  // Calls paint(side) for each arm, with the shoulder at 0,0 and the arm hanging down.
+  arms(c, s, x, y, paint) {
+    // Holding a file: the engine draws the file first, then these arms reaching in over it.
+    if (s.holding && !s.reaching) { s.reaching = () => Kit.arms(c, s, x, y, paint); return; }
+    const up = Kit.mood(s).up;
+    for (const i of [-1, 1]) {
+      let r = i * (.5 - up * 2.3);
+      if (s.act === 'dance') r += Math.sin(s.t * 7 + i) * .5;
+      if (s.air) r += Math.sin(s.t * 16 + i) * .3;
+      if (s.holding) r = -i * .72;
+      c.save(); c.translate(i * x, y); c.rotate(-r); paint(i); c.restore();
+    }
+  },
+
+  eyes(c, s, { x = 0, y = -35, gap = 10, size = 1, lid, ink = '#10312f' }) {
+    const m = Kit.mood(s), e = Kit.ellipse, a = s.act;
+    c.lineWidth = 2.4; c.lineCap = 'round';
+    for (const i of [-1, 1]) {
+      c.save(); c.translate(x + i * gap, y); c.scale(size, size); c.strokeStyle = ink; c.beginPath();
+      if (m.shut || (s.blink && !m.joy && !m.dizzy)) { c.arc(0, -2, 5, .3, 2.84); c.stroke(); }
+      else if (m.joy) { c.arc(0, 3, 5, 3.5, 5.9); c.stroke(); }
+      else if (m.dizzy) {
+        for (let k = 0; k < 22; k++) { const q = k * .6 + s.t * 8 * i; c.lineTo(Math.cos(q) * k * .3, Math.sin(q) * k * .3); }
+        c.stroke();
+      } else {
+        c.fillStyle = '#fff'; e(c, 0, 0, m.big ? 8.5 : 7, m.big ? 9.5 : 8);
+        c.fillStyle = ink; e(c, s.lookX * 3, s.lookY * 3, m.big ? 3.2 : 4, m.big ? 3.6 : 4.6);
+        c.fillStyle = '#fff'; e(c, s.lookX * 3 + 1.3, s.lookY * 3 - 1.6, 1.4, 1.4);
+        if (a === 'yuck' || a === 'sad') { const k = a === 'sad' ? -i * 2 : i * 2; c.beginPath(); c.moveTo(-6, -11 + k); c.lineTo(6, -11 - k); c.stroke(); }
+        if (lid && (s.low || a === 'sit')) { c.fillStyle = lid; c.fillRect(-9, -10, 18, s.low ? 9 : 6); }
+      }
+      c.restore();
+    }
+  },
+
+  mouth(c, s, { x = 0, y = -23, ink = '#10312f', inside = '#4a1420' }) {
+    const m = Kit.mood(s), e = Kit.ellipse, a = s.act, chew = Math.sin(s.t * 18);
+    c.fillStyle = inside; c.strokeStyle = ink; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath();
+    if (s.near) e(c, x, y + 1, 8, 8);
+    else if (a === 'eat' || a === 'chew') e(c, x, y, 5 + chew * 2, 2.5 + Math.abs(chew) * 3);
+    else if (a === 'yawn') e(c, x, y + 1, 5, 7);
+    else if (m.big) e(c, x, y, 3.5, 4);
+    else if (a === 'yuck' || a === 'sad') { c.arc(x, y + 4, 5, 3.5, 5.9); c.stroke(); }
+    else if (m.sleep) e(c, x, y, 2, 2);
+    else if (m.joy) { c.arc(x, y - 2, 6, 0, 3.14); c.fill(); }
+    else { c.arc(x, y - 4, 5, .5, 2.64); c.stroke(); }
+  },
+
+  cheeks(c, s, x, y, gap = 19) {
+    c.fillStyle = '#ff9d86'; c.globalAlpha = Kit.mood(s).joy ? .8 : .4;
+    Kit.ellipse(c, x - gap, y, 4, 2.6); Kit.ellipse(c, x + gap, y, 4, 2.6); c.globalAlpha = 1;
+  },
+
+  // Reading glasses and headphones, when a reaction asks for them.
+  props(c, s, { x = 0, eyeY = -35, gap = 10, headY = -34, head = 29, size = 1 }) {
+    if (s.fx === 'specs') {
+      c.lineWidth = 2.6; c.strokeStyle = '#2b1a22';
+      for (const i of [-1, 1]) { c.beginPath(); c.arc(x + i * gap, eyeY, 9.5 * size, 0, 7); c.stroke(); }
+    }
+    if (s.fx === 'phones') {
+      c.strokeStyle = '#d9573f'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.arc(0, headY, head, 3.4, 6.02); c.stroke();
+      c.fillStyle = '#d9573f'; Kit.ellipse(c, -head + 1, headY - 2, 6, 9); Kit.ellipse(c, head - 1, headY - 2, 6, 9);
+    }
+  },
+};
+window.Kit = Kit;
+window.Characters = {};
+}
+
+// A character pack: what the pet looks like, what it says, and how it reacts to files.
+// The engine decides where the pet is and what it is doing; this file only decides how that looks.
+// To add a character: copy this file, change the name and the last line, and add it to index.html.
+{
+const genie = {
+  name: 'Genie',
+  smoke: '#19a79a',   // trail in and out of the bottle
+  puff: '#4cc4b6',    // little clouds
+
+  lines: {
+    hello: ['Oh, hello.'],
+    back: ['You’re back!'],
+    poke: ['Hm?', 'Boop.', 'Hey!', 'That tickles.'],
+    woken: ['I’m up!'],
+    petted: ['Mmm.', 'Left a bit…', 'Yes. That spot.'],
+    lowBattery: ['Running on fumes…'],
+    popped: ['…compressed.'],
+    passed: ['Shipped it!', 'Wish granted.'], failed: ['We’ll get it next time.', 'That wish needs work.'],
+  },
+
+  // act = pose, secs = how long, fx = prop or effect, shower = characters that float up,
+  // next = pose to go into afterwards, spit = throw the file back out.
+  reactions: {
+    audio:  { say: 'This one slaps.', act: 'dance', secs: 5, fx: 'phones' },
+    image:  { say: 'I can taste the colours.', act: 'happy', secs: 5, fx: 'tint' },
+    code:   { say: 'Crunchy. Is that a tab or spaces?', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Page 1 of 94…', act: 'yawn', secs: 2, next: 'sleep' },
+    zip:    { say: 'Bigger than it looked…', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Carry the two…', act: 'chew', secs: 3.5, shower: '1234567890+=%' },
+    video:  { say: 'Shh. It’s starting.', act: 'wide', secs: 4 },
+    app:    { say: 'Pleh. Not eating an app.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'Roomy in there.', act: 'wide', secs: 2.5 },
+    odd:    { say: 'Huh. Never had one of those.', act: 'look', secs: 2.5 },
+  },
+
+  // kit.js explains s and has the shared parts.
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, { main, dark, lite } = Kit.colors(s, { main: '#19a79a', dark: '#0f7d74', lite: '#8fe3d4' });
+    Kit.legs(c, s, dark);
+    if (m.sit) c.translate(0, 3);
+
+    // smoke curl
+    const y = s.sway - (s.act === 'walk' ? s.dir * 5 : 0) + Math.sin(s.t * 2.2) * 4;
+    c.fillStyle = main; c.beginPath(); c.moveTo(-12, -50);
+    c.bezierCurveTo(-10, -66, 8 + y, -62, 2 + y, -76); c.bezierCurveTo(1 + y, -82, 10 + y, -86, 13 + y, -80);
+    c.bezierCurveTo(20 + y, -68, 16, -60, 13, -49); c.fill();
+
+    // body
+    const g = c.createLinearGradient(-20, -56, 22, 0); g.addColorStop(0, main); g.addColorStop(1, dark);
+    c.fillStyle = g; c.beginPath(); c.moveTo(-21, -6); c.bezierCurveTo(-35, -28, -24, -57, 0, -57);
+    c.bezierCurveTo(24, -57, 35, -28, 21, -6); c.quadraticCurveTo(0, 1, -21, -6); c.fill();
+    const f = s.dir * 4;
+    c.fillStyle = lite; c.globalAlpha = .5; e(c, f * .7, -15, 14, 10); c.globalAlpha = 1;
+
+    // arms with gold cuffs
+    Kit.arms(c, s, 24, -28, () => { c.fillStyle = main; e(c, 0, 8, 5, 10); c.fillStyle = '#f3b73e'; c.fillRect(-5.5, 9, 11, 3.5); });
+    Kit.eyes(c, s, { x: f, lid: main });
+    Kit.cheeks(c, s, f * .6, -26);
+    Kit.mouth(c, s, { x: f });
+    Kit.props(c, s, { x: f });
+  },
+};
+
+window.Characters.genie = genie;
+}
+
+// Checks characters that were written by AI, and fills in anything small that is missing.
+{
+const base = window.Characters.genie;
+const ACTS = 'idle look sit sleep happy dance chew yawn wide yuck'.split(' '), FX = ['phones', 'specs', 'tint', 'puff'];
+const HEX = /^#[0-9a-f]{6}$/i, clean = (v, n) => typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null;
+
+const Custom = {
+  // Returns a character the engine can use, or throws if there is nothing to draw.
+  tidy(raw) {
+    if (!raw || typeof raw !== 'object') throw new Error('The code block is not an object expression.');
+    if (typeof raw.draw !== 'function') throw new Error('draw(c, s) is missing.');
+    const lines = {}, reactions = {};
+    for (const k in base.lines) {
+      const list = [].concat(raw.lines?.[k] ?? []).map(t => clean(t, 44)).filter(Boolean);
+      lines[k] = list.length ? list : base.lines[k];
+    }
+    for (const k in base.reactions) {
+      const r = raw.reactions?.[k], b = base.reactions[k];
+      reactions[k] = !r || typeof r !== 'object' ? b : {
+        say: clean(r.say, 44) || b.say, act: ACTS.includes(r.act) ? r.act : b.act, secs: Math.min(6, Math.max(1, +r.secs || b.secs)),
+        fx: FX.includes(r.fx) ? r.fx : undefined, next: r.next === 'sleep' ? 'sleep' : undefined, shower: clean(r.shower, 40), spit: r.spit === true };
+    }
+    let broken = false;
+    return { name: clean(raw.name, 20) || 'New friend', smoke: HEX.test(raw.smoke) ? raw.smoke : base.smoke, puff: HEX.test(raw.puff) ? raw.puff : base.puff, lines, reactions, raw,
+      draw(c, s) {   // one bad frame must never stop the pet
+        if (!broken) try { raw.draw(c, s); return; } catch { broken = true; }
+        base.draw(c, s);
+      } };
+  },
+
+  pose: o => ({ act: 'idle', air: false, t: 1.3, dir: 1, walk: 0, sway: 0, lookX: .4, lookY: 0, near: false, low: false, blink: false, fx: null, ...o }),
+
+  // Draws every pose off screen and returns a list of problems, written so the AI can fix them.
+  check(ch) {
+    const k = document.createElement('canvas'); k.width = k.height = 300;
+    const c = k.getContext('2d', { willReadFrequently: true }), problems = [];
+    let depth = 0; const save = c.save.bind(c), restore = c.restore.bind(c);
+    c.save = () => { depth++; save(); }; c.restore = () => { depth--; restore(); };
+    const poses = [...'idle look walk sit sleep happy cheer dance eat chew yawn wide surf dizzy yuck sad'.split(' ').map(act => ({ act })),
+      { dir: -1 }, { dir: 0, t: 0 }, { air: true, sway: 14 }, { near: true }, { low: true }, { blink: true }, ...FX.map(fx => ({ fx }))];
+    const start = performance.now();
+    for (const o of poses) {
+      depth = 0; save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 300, 300); c.translate(150, 200);
+      try { ch.raw.draw(c, Custom.pose(o)); }
+      catch (e) { problems.push(`draw() threw "${e.message}" for the pose ${JSON.stringify(o)}.`); break; }
+      if (depth !== 0) { problems.push(`c.save() and c.restore() are not balanced for the pose ${JSON.stringify(o)}.`); break; }
+      restore();
+      if (o.act === 'idle') {
+        const d = c.getImageData(0, 0, 300, 300).data; let l = 300, r = 0, t = 300, b = 0;
+        for (let i = 3, n = 0; i < d.length; i += 4, n++) if (d[i] > 40) { const x = n % 300, y = n / 300 | 0; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+        const w = r - l, h = b - t, feet = b - 200;
+        if (w < 0) problems.push('Nothing was drawn.');
+        else {
+          if (w < 36 || w > 112) problems.push(`It is ${w} units wide. Aim for 55 to 75, and never over 96.`);
+          if (h < 44 || h > 112) problems.push(`It is ${h} units tall. Aim for 60 to 88.`);
+          if (feet < -8 || feet > 16) problems.push(`Its lowest point is at y = ${feet}. The feet should rest at y = 0.`);
+          if (Math.abs((l + r) / 2 - 150) > 16) problems.push('It is not centred on x = 0.');
+        }
+      }
+    }
+    if (performance.now() - start > 600) problems.push('draw() is far too slow. Use fewer shapes.');
+    return problems;
+  },
+};
+window.Custom = Custom;
+}
+</script>
+<script>{
+const cv = document.getElementById('cv'), c = cv.getContext('2d'), say = document.getElementById('say');
+const parentWindow = window.parent, still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const all = [['Hanging out', {}], ['Walking', { act: 'walk' }], ['Falling', { air: true }], ['Asleep', { act: 'sleep' }], ['Hungry', { near: true }], ['Dancing', { act: 'dance', fx: 'phones' }], ['Reading', { act: 'chew', fx: 'specs' }], ['Not a fan', { act: 'yuck' }]];
+const show = [{}, { act: 'walk' }, { act: 'walk', dir: -1 }, { act: 'happy' }, { act: 'dance', fx: 'phones' }, { act: 'sit' }, { act: 'sleep' }];
+let ch = null, view = 'card', step = Math.random() * show.length | 0, next = 0, hush = 0;
+const paint = (o, x, y, k, t) => {
+  const dance = o.act === 'dance' ? Math.sin(t * 7) : 0;
+  c.save(); c.translate(x, y); c.fillStyle = '#0002'; c.beginPath(); c.ellipse(0, 0, 24 * k, 4 * k, 0, 0, 7); if (!o.air) c.fill();
+  c.scale(k, k * (o.act === 'sleep' ? .86 : 1)); if (dance) { c.rotate(dance * .13); c.translate(0, -Math.abs(dance) * 8); }
+  ch.draw(c, Custom.pose({ t, walk: t * 8, sway: o.air ? Math.sin(t * 3) * 10 : 0, lookX: Math.sin(t * .7), blink: t % 3.4 < .13, ...o })); c.restore();
+};
+const frame = () => {
+  const d = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight, t = performance.now() / 1000;
+  if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+  c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
+  if (ch && view === 'card') {
+    if (t > next && !still) { step = (step + 1) % show.length; next = t + 2.6 + Math.random() * 1.6; }
+    paint(still ? {} : show[step], W / 2, H - 26, Math.min(W / 130, (H - 60) / 96), still ? 0 : t);
+  } else if (ch) all.forEach(([label, o], i) => {
+    const w = W / 4, h = H / 2, x = w * (i % 4 + .5), y = h * (i / 4 | 0) + h - 34;
+    c.fillStyle = '#5b4636'; c.font = '14px system-ui'; c.textAlign = 'center'; c.fillText(label, x, y + 24); paint({ dir: i % 4 > 1 ? -1 : 1, ...o }, x, y, Math.min(w / 105, (h - 44) / 95), t);
+  });
+  if (hush && t > hush) { say.classList.remove('on'); hush = 0; }
+  requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+addEventListener('click', () => {
+  if (!ch) return;
+  const lines = ch.lines.poke; say.textContent = lines[Math.random() * lines.length | 0]; say.classList.add('on'); hush = performance.now() / 1000 + 1.8;
+  step = 3; next = hush;
+});
+const portrait = () => {
+  const k = document.createElement('canvas'); k.width = k.height = 320; const g = k.getContext('2d'); g.translate(160, 290); g.scale(3, 3);
+  ch.draw(g, Custom.pose({ t: 0, lookX: 0 })); return k.toDataURL('image/png');
+};
+addEventListener('message', e => {
+  if (e.source !== parentWindow || typeof e.data?.code !== 'string') return;
+  view = e.data.view === 'review' ? 'review' : 'card';
+  let result;
+  try {
+    const made = Custom.tidy((0, eval)(`(function(Kit,window,document,webkit,globalThis,self,top,parent,location,fetch,XMLHttpRequest,WebSocket,localStorage){'use strict';return (\n${e.data.code}\n);})(Kit)`)), problems = Custom.check(made);
+    if (!problems.length) ch = made;
+    result = { name: made.name, hello: made.lines.hello[0], problems, picture: ch && view === 'review' ? portrait() : null };
+  } catch (error) { result = { name: '', hello: '', problems: [String(error.message || error)], picture: null }; }
+  parentWindow.postMessage({ type: 'result', ...result }, '*');
+});
+parentWindow.postMessage({ type: 'ready' }, '*');
+}</script></body></html>

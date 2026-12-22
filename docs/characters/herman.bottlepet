@@ -1,0 +1,89 @@
+({
+  name: 'Herman',
+  smoke: '#4f9c58',
+  puff: '#cfe8c2',
+
+  lines: {
+    hello: ['Hey. Nice and warm here.', 'Oh, hey. No rush.'],
+    back: ['Hey, welcome back.', 'Saved you a sunny spot.', 'Still here. Still warm.'],
+    poke: ['Easy, easy.', 'Whoa. Gentle.', 'Felt that. Slowly now.', 'Mm. Still chill.'],
+    woken: ['Was just basking.', 'Mm. Five more degrees.'],
+    petted: ['Yeah. That works.', 'Good vibes.', 'Right there. Nice.'],
+    lowBattery: ['Getting cold-blooded here...', 'Need a sunbeam soon.'],
+    popped: ['Well. That happened.', 'Back to the branch.'],
+    passed: ['Nice. Go sit in the sun.', 'Smooth. Told you, no rush.', 'Green. My favourite colour.'],
+    failed: ['Eh. Shed it, try again.', 'Happens. Warm up, go again.', 'No stress. One more pass.'],
+  },
+
+  reactions: {
+    audio:  { say: 'Oh, this has a groove.', act: 'dance', secs: 5, fx: 'phones' },
+    image:  { say: 'Looks like a good tree.', act: 'happy', secs: 4 },
+    code:   { say: 'Lot of brackets. Breathe.', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Long read. Short nap.', act: 'yawn', secs: 3, next: 'sleep' },
+    zip:    { say: 'Too tight, man...', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Numbers. Slowly.', act: 'chew', secs: 4, fx: 'specs', shower: '0123456789%' },
+    video:  { say: 'Nice. Lean back for this.', act: 'sit', secs: 4 },
+    app:    { say: 'Not my kind of leaf.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'Lots of branches in here.', act: 'look', secs: 3 },
+    odd:    { say: 'Not a leaf. Not a bug.', act: 'yuck', secs: 2 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, d = s.dir, f = d * 3.5, td = d ? -d : 1;
+    const k = Kit.colors(s, { skin: '#62b04f', dark: '#3b7a3a', belly: '#d3e49a', crest: '#eba23a', lap: '#e2763f' });
+
+    // tail, curling up behind
+    const sw = Math.max(-6, Math.min(6, s.sway * 1.5 + Math.sin(s.t * 1.6) * 2));
+    c.save();
+    if (m.sit) c.translate(0, 3);
+    c.strokeStyle = k.dark; c.lineCap = 'round'; c.lineWidth = 9;
+    c.beginPath(); c.moveTo(td * 10, -12); c.quadraticCurveTo(td * 36, -2, td * 40, -14); c.stroke();
+    c.lineWidth = 5;
+    c.beginPath(); c.moveTo(td * 40, -14); c.quadraticCurveTo(td * 45, -26, td * 38 + sw, -32); c.stroke();
+    c.restore();
+
+    Kit.legs(c, s, k.dark, 10);
+
+    c.save();
+    if (m.sit) c.translate(0, 3);
+
+    // body
+    const g = c.createLinearGradient(-18, -44, 18, -4);
+    g.addColorStop(0, k.skin); g.addColorStop(1, k.dark);
+    c.fillStyle = g; e(c, 0, -22, 19, 19);
+    c.fillStyle = k.belly; e(c, f * 0.5, -19, 11, 13);
+
+    Kit.arms(c, s, 17, -30, () => {
+      c.fillStyle = k.skin; e(c, 0, 6, 4.5, 8);
+      c.fillStyle = k.dark; e(c, 0, 14, 4.5, 3.5);
+    });
+
+    // dewlap, wobbling under the chin
+    const wob = Math.sin(s.t * 3) * 1.5 + (m.joy ? Math.sin(s.t * 9) * 2 : 0), lx = f + d * 2;
+    c.fillStyle = k.lap; c.beginPath();
+    c.moveTo(lx - 8, -38);
+    c.quadraticCurveTo(lx - 6, -26 + wob, lx + 1, -27 + wob);
+    c.quadraticCurveTo(lx + 8, -29, lx + 8, -38);
+    c.fill();
+
+    // crest spikes along the head, flattening when asleep
+    c.fillStyle = k.crest;
+    for (let i = 0; i < 6; i++) {
+      const x = f - 15 + i * 5.6, q = (x - f) / 23, top = -53 - 17 * Math.sqrt(Math.max(0, 1 - q * q));
+      const h = (m.sleep ? 3 : 9) - Math.abs(i - 2.5) * 0.9;
+      const lean = -s.sway * 0.8 + Math.sin(s.t * 2 + i) * 0.6;
+      c.beginPath(); c.moveTo(x - 3, top + 4); c.lineTo(x + lean, top - h); c.lineTo(x + 3, top + 4); c.fill();
+    }
+
+    // head and snout
+    c.fillStyle = k.skin; e(c, f, -53, 23, 17); e(c, f + d * 7, -47, 18, 12);
+    c.fillStyle = k.dark; c.globalAlpha = 0.35; e(c, f - d * 6, -63, 14, 5); c.globalAlpha = 1;
+    if (d) { c.fillStyle = k.dark; e(c, f + d * 18, -51, 1.4, 1.1); }
+
+    Kit.cheeks(c, s, f, -45, 18);
+    Kit.eyes(c, s, { x: f, y: -55, gap: 10, size: 0.85, lid: k.skin, ink: '#1d2b18' });
+    Kit.mouth(c, s, { x: f + d * 3, y: -41, ink: '#1d2b18' });
+    Kit.props(c, s, { x: f, eyeY: -55, gap: 10, size: 0.9, headY: -54, head: 25 });
+    c.restore();
+  },
+})

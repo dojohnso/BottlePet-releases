@@ -1,0 +1,18 @@
+[
+  {
+    "id": "herman",
+    "name": "Herman",
+    "about": "A laid-back iguana who loves warm spots.",
+    "by": "dojohnso",
+    "added": "2026-12-22",
+    "issue": null
+  },
+  {
+    "id": "grumblehum",
+    "name": "Grumblehum",
+    "about": "A sleepy, mossy troll who loves music.",
+    "by": "dojohnso",
+    "added": "2026-12-22",
+    "issue": null
+  }
+]

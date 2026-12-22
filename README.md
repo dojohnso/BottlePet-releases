@@ -46,6 +46,16 @@ Describe a creature and AI will draw it, give it a personality, and teach it to 
 
 *Making characters needs [Claude Code](https://claude.com/product/claude-code) on your Mac, or your own Claude API key, which is billed to your account. Everything else works without either.*
 
+## Or borrow someone else's
+
+Characters made by people who use Bottle Pet live in the **[community gallery](https://dojohnso.github.io/BottlePet-releases/)**, where you can watch them move and give them a poke. Download one, double-click it, and it moves in. No AI needed.
+
+<!-- community -->
+<table><tr><td align="center" width="25%"><img src="docs/characters/grumblehum.png" width="150" alt=""><br><b>Grumblehum</b><br><sub>A sleepy, mossy troll who loves music.<br>by dojohnso</sub></td><td align="center" width="25%"><img src="docs/characters/herman.png" width="150" alt=""><br><b>Herman</b><br><sub>A laid-back iguana who loves warm spots.<br>by dojohnso</sub></td></tr></table>
+<!-- /community -->
+
+Made one you're proud of? In the app, choose **Character > Share with Community**.
+
 ## Good manners
 
 - **Three energy levels.** *Chill* mostly naps. *Hang Out* potters about. *Bounce Around* does what it says.
@@ -84,4 +94,4 @@ It sees where your windows are, so it can stand on them, but not what's in them.
 
 To remove it, right-click the bottle, choose Quit, and drag the app to the Trash.
 
-The app is signed and checked by Apple. New versions and what changed are on the [releases page](https://github.com/dojohnso/BottlePet-releases/releases). Found a bug, or made a character you're proud of? [Open an issue](https://github.com/dojohnso/BottlePet-releases/issues).
+The app is signed and checked by Apple. New versions and what changed are on the [releases page](https://github.com/dojohnso/BottlePet-releases/releases). Found a bug? [Open an issue](https://github.com/dojohnso/BottlePet-releases/issues).

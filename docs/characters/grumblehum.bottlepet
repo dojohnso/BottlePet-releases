@@ -1,0 +1,86 @@
+({
+  name: 'Grumblehum',
+  smoke: '#5e7d4a',
+  puff: '#c9d9b4',
+
+  lines: {
+    hello: ['Mm. Hello there.', 'Oh. You. Good.'],
+    back: ['There you are. I hummed a bit.', 'Kept the rhythm going.'],
+    poke: ['Mmf. Still here.', 'Easy. I’m mostly moss.', 'That tickles the lichen.', 'Hm?'],
+    woken: ['Was only resting my eyes.', 'Mm. Five more songs.'],
+    petted: ['Mmm. Like warm rain.', 'That’s the good moss.', 'Slow and steady. Nice.'],
+    lowBattery: ['Getting very… very… mm.', 'Need a long sit in the sun.'],
+    popped: ['Well. That was loud.', 'Moss everywhere now.'],
+  },
+
+  reactions: {
+    audio:  { say: 'Oh, now this. Turn it up.', act: 'dance', secs: 5, fx: 'phones', shower: '♪♫♪' },
+    image:  { say: 'Pretty. Like a still pond.', act: 'happy', secs: 3 },
+    code:   { say: 'Too many brackets. Mm.', act: 'chew', secs: 3, fx: 'specs' },
+    doc:    { say: 'Long. Lovely for napping.', act: 'yawn', secs: 3, next: 'sleep' },
+    zip:    { say: 'Mm? Mmmf, that’s a lot…', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Numbers. Not my kind of beat.', act: 'yawn', secs: 3, fx: 'specs' },
+    video:  { say: 'Is there a soundtrack?', act: 'wide', secs: 4 },
+    app:    { say: 'Too fast for me.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'A little burrow. Cosy.', act: 'sit', secs: 3 },
+    odd:    { say: 'Hm. Doesn’t hum.', act: 'look', secs: 2.5 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, f = s.dir * 3.5;
+    const k = Kit.colors(s, { skin: '#8a9a7b', dark: '#5d6b52', belly: '#b5bf9d', moss: '#4f7a34', mossLit: '#79a548', nose: '#9c8a78', sprout: '#a6c95a', foot: '#5a5248' });
+    Kit.legs(c, s, k.foot, 12);
+    if (m.sit) c.translate(0, 3);
+    const br = Math.sin(s.t * 1.6) * 0.8;
+
+    // floppy ears, behind the body
+    const droop = m.sleep ? 8 : 0, ew = Math.sin(s.t * 2.2) * 1.5;
+    c.fillStyle = k.dark;
+    for (const i of [-1, 1]) {
+      c.beginPath(); c.moveTo(i * 22, -46);
+      c.quadraticCurveTo(i * 38, -50 + droop, i * 44, -58 + droop * 2 + ew * i);
+      c.quadraticCurveTo(i * 36, -40, i * 24, -36); c.fill();
+    }
+
+    // boulder body
+    const g = c.createLinearGradient(-28, -60, 28, 0); g.addColorStop(0, k.skin); g.addColorStop(1, k.dark);
+    c.fillStyle = g; c.beginPath(); c.moveTo(-30, -6);
+    c.bezierCurveTo(-34, -30, -28, -60 - br, 0, -60 - br);
+    c.bezierCurveTo(28, -60 - br, 34, -30, 30, -6);
+    c.quadraticCurveTo(0, 2, -30, -6); c.fill();
+    c.fillStyle = k.belly; c.globalAlpha = 0.6; e(c, f * 0.5, -15, 17, 10); c.globalAlpha = 1;
+
+    // long dangling arms
+    Kit.arms(c, s, 27, -32, () => {
+      c.fillStyle = k.skin; e(c, 0, 9, 6, 12);
+      c.fillStyle = k.dark; e(c, 0, 20, 6.5, 5.5);
+      c.fillStyle = k.moss; e(c, 0, -1, 5, 3);
+    });
+
+    // mossy cap with a scalloped edge
+    c.fillStyle = k.moss; c.beginPath(); c.moveTo(-28, -46);
+    c.bezierCurveTo(-30, -62, -14, -68 - br, 0, -68 - br);
+    c.bezierCurveTo(14, -68 - br, 30, -62, 28, -46);
+    for (let j = 0; j < 7; j++) { const x0 = 28 - j * 8; c.quadraticCurveTo(x0 - 4, -54, x0 - 8, -47); }
+    c.fill();
+    c.fillStyle = k.mossLit; e(c, -12, -60, 6, 3); e(c, 8, -63, 5, 2.5); e(c, 20, -55, 4, 2); e(c, -22, -52, 3, 2);
+
+    // sprout that sways, and wilts when asleep
+    const tx = m.sleep ? 15 : 4 + s.sway * 1.5 + Math.sin(s.t * 1.8) * 2, ty = m.sleep ? -71 : -84;
+    c.strokeStyle = k.sprout; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath();
+    c.moveTo(3, -66); c.quadraticCurveTo(3, -76, tx, ty); c.stroke();
+    c.fillStyle = k.sprout; e(c, tx - 4, ty + 1, 5, 2.4, -0.5); e(c, tx + 4, ty + 1, 5, 2.4, 0.5);
+
+    // face
+    Kit.eyes(c, s, { x: f, y: -42, gap: 10, size: 0.85, lid: k.skin, ink: '#2a2a1e' });
+    if (!m.big && !m.joy && !m.shut && !m.dizzy && !s.blink && !s.low && s.act !== 'sit' && s.act !== 'yuck') {
+      c.fillStyle = k.skin;
+      for (const i of [-1, 1]) c.fillRect(f + i * 10 - 7, -50, 14, 4);
+    }
+    c.fillStyle = k.nose; e(c, f * 1.4, -30, 5.5, 4);
+    c.fillStyle = '#ffffff55'; e(c, f * 1.4 - 2, -31.5, 1.8, 1.2);
+    Kit.cheeks(c, s, f, -28, 18);
+    Kit.mouth(c, s, { x: f, y: -18, ink: '#2a2a1e', inside: '#4a2a20' });
+    Kit.props(c, s, { x: f, eyeY: -42, gap: 10, size: 0.85, headY: -44, head: 30 });
+  },
+})

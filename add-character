@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Reviews a submitted character and adds it to the gallery.
+
+  ./add-character 12                                   from issue 12
+  ./add-character --file My.bottlepet --about "..." --by "..."
+
+Opens the character in your browser, tested and shown in every pose, then asks before adding anything.
+Needs GitHub's command-line tool, signed in, for issues: gh auth login"""
+import argparse, base64, datetime, html, http.server, json, pathlib, re, secrets, subprocess, sys, threading, webbrowser
+
+ROOT = pathlib.Path(__file__).resolve().parent
+DOCS, REPO, SITE = ROOT / "docs", "dojohnso/BottlePet-releases", "https://dojohnso.github.io/BottlePet-releases/"
+# The same list the app refuses. No character needs these, and they are how code gets at the page around it.
+TRICKS = re.compile(r"constructor|__proto__|prototype|globalThis|webkit|\\u00|\b(eval|Function|import)\s*\(")
+
+REVIEW = """<!DOCTYPE html><meta charset="utf-8"><title>Review</title><style>body{margin:0;padding:24px;background:#e9ddcd;color:#2b1a22;font:17px/1.5 system-ui}iframe{width:100%;height:560px;border:0;background:#f3e9dc;border-radius:16px}.bad{color:#b3261e}</style>
+<h1 id="n">Testing…</h1><p id="t"></p><ul id="p" class="bad"></ul><iframe id="f" sandbox="allow-scripts" src="frame.html"></iframe><p>Go back to Terminal to answer.</p>
+<script>const d=DATA,$=i=>document.getElementById(i);addEventListener('message',e=>{if(e.source!==$('f').contentWindow)return;if(e.data.type==='ready')return e.source.postMessage({code:d.code,view:'review'},'*');
+const r=e.data;$('n').textContent=r.name||'This one does not work';$('t').textContent=(r.hello?'“'+r.hello+'” · ':'')+d.about+' · by '+d.by;$('p').append(...r.problems.map(x=>Object.assign(document.createElement('li'),{textContent:x})));
+fetch('result',{method:'POST',body:JSON.stringify(r)})})</script>"""
+
+def one_line(text, most): return re.sub(r"\s+", " ", text or "").strip()[:most]
+
+def from_issue(number):
+    reply = subprocess.run(["gh", "issue", "view", str(number), "--repo", REPO, "--json", "body,author"], capture_output=True, text=True)
+    if reply.returncode: sys.exit(reply.stderr.strip() or "Couldn't read that issue.")
+    issue = json.loads(reply.stdout)
+    body = issue["body"].replace("\r\n", "\n")
+    code = re.search(r"### Character code\n+```js\n(.*)\n```\n+### About\n", body, re.S)
+    rest = re.search(r"\n```\n+### About\n+(.*?)\n+### Credit\n+(.*?)\n+### Before you send it", body, re.S)
+    if not code or not rest: sys.exit("That issue wasn't made with the character form, so there's nothing to read.")
+    credit = one_line(rest[2], 40)
+    return code[1], one_line(rest[1], 90), issue["author"]["login"] if credit in ("", "_No response_") else credit
+
+def review(code, about, by):
+    """Shows it in the browser and returns what the tests found."""
+    key, done, result = secrets.token_urlsafe(12), threading.Event(), {}
+    data = json.dumps({"code": code, "about": about, "by": by}).replace("<", "\\u003c")
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *_): pass
+        def do_GET(self):
+            pages = {f"/{key}/": REVIEW.replace("DATA", data), f"/{key}/frame.html": (DOCS / "frame.html").read_text()}
+            page = pages.get(self.path)
+            self.send_response(200 if page else 404); self.send_header("Content-Type", "text/html; charset=utf-8"); self.end_headers()
+            self.wfile.write((page or "").encode())
+        def do_POST(self):
+            if self.path != f"/{key}/result": self.send_response(404); self.end_headers(); return
+            result.update(json.loads(self.rfile.read(int(self.headers["Content-Length"])))); self.send_response(204); self.end_headers(); done.set()
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    address = f"http://127.0.0.1:{server.server_port}/{key}/"
+    print("Opening", address)
+    webbrowser.open(address)
+    if not done.wait(60): sys.exit("The tests never finished, so it may contain an endless loop. Nothing was added.")
+    return result
+
+def update_readme(everyone):
+    """Shows the newest four between the markers in README.md."""
+    cells = "".join(f'<td align="center" width="25%"><img src="docs/characters/{c["id"]}.png" width="150" alt=""><br><b>{html.escape(c["name"])}</b><br><sub>{html.escape(c["about"])}<br>by {html.escape(c["by"])}</sub></td>' for c in everyone[-4:][::-1])
+    page = ROOT / "README.md"
+    text = re.sub(r"(<!-- community -->).*?(<!-- /community -->)", lambda m: f"{m[1]}\n<table><tr>{cells}</tr></table>\n{m[2]}", page.read_text(), flags=re.S)
+    page.write_text(text)
+
+def main():
+    options = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    options.add_argument("issue", nargs="?", type=int); options.add_argument("--file"); options.add_argument("--about", default=""); options.add_argument("--by", default="dojohnso")
+    asked = options.parse_args()
+    if bool(asked.issue) == bool(asked.file): options.error("give an issue number or --file")
+    git = lambda *words: subprocess.run(["git", "-C", str(ROOT), *words], check=True)
+    if subprocess.run(["git", "-C", str(ROOT), "status", "--porcelain"], capture_output=True, text=True).stdout.strip(): sys.exit("This folder has uncommitted changes. Commit or undo them first.")
+    git("pull", "-q")
+    code, about, by = from_issue(asked.issue) if asked.issue else (pathlib.Path(asked.file).read_text(), one_line(asked.about, 90), one_line(asked.by, 40))
+    code = code.strip()
+    trick = TRICKS.search(code)
+    if trick: sys.exit(f"Refused: the code contains “{trick[0]}”, which the app doesn't allow. Nothing was run or added.")
+    if len(code) > 200_000: sys.exit("Refused: it's too large for the app to open.")
+
+    found = review(code, about, by)
+    if found["problems"]: sys.exit("It doesn't pass, so it can't be added:\n- " + "\n- ".join(found["problems"]))
+    index = DOCS / "characters.json"
+    everyone = json.loads(index.read_text()) if index.exists() else []
+    same = [c for c in everyone if (DOCS / "characters" / f"{c['id']}.bottlepet").read_text() == code]
+    if same: sys.exit(f"That exact character is already in the gallery, as {same[0]['name']}.")
+    name = one_line(found["name"], 20)
+    print(f"\n{name}: {about}\nby {by}\n\nWorth checking: is it original, fine for all ages, and are its lines kind? The code is {len(code.splitlines())} lines long.")
+    ending = f", push it, and close issue {asked.issue} with a thank-you" if asked.issue else " and push it"
+    if input(f"Add {name} to the public gallery{ending}? [y/N] ").strip().lower() not in ("y", "yes"): sys.exit("Nothing was added.")
+
+    base = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "friend"
+    taken, slug, number = {c["id"] for c in everyone}, base, 2
+    while slug in taken: slug, number = f"{base}-{number}", number + 1
+    (DOCS / "characters").mkdir(exist_ok=True)
+    (DOCS / "characters" / f"{slug}.bottlepet").write_text(code)
+    (DOCS / "characters" / f"{slug}.png").write_bytes(base64.b64decode(found["picture"].split(",", 1)[1]))
+    everyone.append({"id": slug, "name": name, "about": about, "by": by, "added": datetime.date.today().isoformat(), "issue": asked.issue})
+    index.write_text(json.dumps(everyone, indent=2, ensure_ascii=False) + "\n")
+    update_readme(everyone)
+    git("add", "docs", "README.md"); git("commit", "-qm", f"Add {name} to the gallery"); git("push", "-q")
+    if asked.issue: subprocess.run(["gh", "issue", "close", str(asked.issue), "--repo", REPO, "--comment", f"{name} is in the gallery now. Thank you for sharing! {SITE}"], check=True)
+    print(f"{name} is in. The page updates in a minute or two: {SITE}")
+
+if __name__ == "__main__": main()

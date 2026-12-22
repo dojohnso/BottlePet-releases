@@ -1,0 +1,43 @@
+name: Share a character
+description: Offer a character you made for the community gallery.
+title: "Character: "
+labels: ["character"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for sharing! In Bottle Pet, right-click the bottle and choose **Character > Share with Community**. That copies your character's code, ready to paste below.
+
+        Someone looks at every character before it's added. This form and everything in it is public.
+  - type: textarea
+    id: code
+    attributes:
+      label: Character code
+      description: Paste it here. It starts with an opening parenthesis and a curly bracket.
+      render: js
+    validations:
+      required: true
+  - type: input
+    id: about
+    attributes:
+      label: About
+      description: One short line about them.
+      placeholder: A laid-back iguana who loves warm spots.
+    validations:
+      required: true
+  - type: input
+    id: credit
+    attributes:
+      label: Credit
+      description: The name to show as the maker. Leave it empty to use your GitHub name.
+  - type: checkboxes
+    id: promises
+    attributes:
+      label: Before you send it
+      options:
+        - label: I made this character, with or without AI, and it isn't someone else's, such as one from a film, game or brand.
+          required: true
+        - label: It's fine for all ages.
+          required: true
+        - label: Anyone may download, use and change it for free, and it may appear on the Bottle Pet pages.
+          required: true
