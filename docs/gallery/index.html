@@ -10,7 +10,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://bottlepets.app/assets/og.png">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="privacy-policy" href="../privacy/">
-<link rel="stylesheet" href="../assets/site.css?v=9">
+<link rel="stylesheet" href="../assets/site.css?v=10">
 <style>
 :root{color-scheme:light;--ink:#3a1a26;--soft:#6d4a4a;--sand:#fdf1e2;--teal:#0f7d74}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--sand);color:var(--ink);font:17px/1.55 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -31,7 +31,9 @@ h2{font-size:24px;line-height:1.2;margin:16px 0 2px}article p{margin:0 0 4px}.by
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap">
   <a class="brand" href="../" aria-label="Bottle Pet home"><svg viewBox="0 0 32 40" aria-hidden="true"><path d="M13 8V15Q13 18 9 21Q4 25 5 31Q6 38 16 38T27 31Q28 25 23 21Q19 18 19 15V8Z" fill="#fff8f0"/><path d="M7 27Q16 23 25 27Q27 37 16 37Q5 37 7 27Z" fill="#19a79a"/><path d="M13 8V15Q13 18 9 21Q4 25 5 31Q6 38 16 38T27 31Q28 25 23 21Q19 18 19 15V8Z" fill="none" stroke="#43202c" stroke-width="1.8" stroke-linejoin="round"/><rect x="13" y="1" width="6" height="7" rx="1.5" fill="#b8703f"/></svg>Bottle Pet</a>
-  <nav aria-label="Main"><a class="opt" href="../#residents">Meet them</a><a href="../gallery/" aria-current="page">Gallery</a><a href="../playroom/">Playroom</a><a class="opt" href="../#faq">FAQ</a><a class="btn" href="https://github.com/dojohnso/BottlePet-releases/releases/latest/download/BottlePet.dmg">Download</a></nav>
+  <a class="btn teal go" href="../playroom/">Playroom</a>
+  <button class="menu" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7H20M4 12H20M4 17H20"/></svg></button>
+  <nav id="nav" aria-label="Main"><a class="opt" href="../#residents">Meet them</a><a href="../gallery/" aria-current="page">Gallery</a><a href="../playroom/">Playroom</a><a class="opt" href="../#faq">FAQ</a><a class="btn" href="https://github.com/dojohnso/BottlePet-releases/releases/latest/download/BottlePet.dmg">Download</a></nav>
 </div></header>
 <header class="ghero"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef8259"/><stop offset=".8" stop-color="#fccb92"/></linearGradient></defs>
 <rect width="1200" height="420" fill="url(#s)"/><circle cx="900" cy="235" r="105" fill="#ffe6b8"/><path d="M0 300Q240 220 470 290T860 265T1200 290V420H0Z" fill="#e58f63"/><path d="M0 350Q280 260 560 335T1200 315V420H0Z" fill="#b8493f"/><path d="M0 400Q340 340 700 385T1200 370V420H0Z" fill="#fdf1e2"/></svg>
@@ -65,5 +67,5 @@ fetch('../characters.json').then(r => r.json()).then(all => list.append(...all.m
   const get = make('a', 'Download', { className: 'btn', href: file, download: ch.name.replace(/[/:]/g, '-') + '.bottlepet' }); get.setAttribute('aria-label', 'Download ' + ch.name);
   card.append(stage, make('h2', ch.name), make('p', ch.about), make('p', 'by ' + ch.by, { className: 'by' }), get); wake.observe(stage); return card;
 }))).catch(() => list.append(make('p', 'The characters couldn’t be loaded. Try refreshing the page.')));
-}</script><script src="../assets/site.js?v=9" defer></script>
+}</script><script src="../assets/site.js?v=10" defer></script>
 </body></html>
