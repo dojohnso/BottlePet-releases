@@ -1,0 +1,114 @@
+({
+  name: 'Sudsworth',
+  smoke: '#5fb3dd',
+  puff: '#e3f4fc',
+  loves: ['bubbles', 'chest'], ignores: ['trampoline'],
+  lines: {
+    hello: ['Hello. Fresh cycle, fresh day.', 'Ready when you are.'],
+    back: ['Welcome back. All rinsed.', 'Kept things spinning.'],
+    poke: ['Mid-cycle, please.', 'Gentle setting, thanks.', 'Door stays shut.', 'Hm. Sloshed a bit.'],
+    woken: ['Just on a slow soak.', 'Resuming cycle.'],
+    petted: ['Lovely. Like warm water.', 'That is a soft rinse.', 'Mm. Tumble-dry warm.'],
+    lowBattery: ['Running low on suds...', 'Switching to eco mode.'],
+    popped: ['Bit too much soap.', 'Well. Very clean now.'],
+    passed: ['Spotless. Nicely done.', 'Came out bright and clean.'],
+    failed: ['One more rinse should do.', 'Stains happen. Again.'],
+  },
+  reactions: {
+    audio:  { say: 'Good spin-cycle music.', act: 'dance', secs: 5, fx: 'phones', shower: 'oOo.' },
+    image:  { say: 'Colours held up nicely.', act: 'happy', secs: 4 },
+    code:   { say: 'Let me rinse these lines.', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Long. Like a delicate wash.', act: 'yawn', secs: 3, next: 'sleep' },
+    zip:    { say: 'Overloaded the drum...', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Sorting by temperature.', act: 'chew', secs: 4, fx: 'specs', shower: '0123456789%' },
+    video:  { say: 'Round and round it goes.', act: 'look', secs: 4, fx: 'tint' },
+    app:    { say: 'That does not go in here.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'Let me fold that for you.', act: 'look', secs: 3 },
+    odd:    { say: 'Check the pockets first.', act: 'yuck', secs: 2.5 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, f = s.dir * 3;
+    const k = Kit.colors(s, {
+      body: '#f4f6f8', bodyDark: '#c3cfda', panel: '#dde5ec', ring: '#8f9ca8',
+      glass: '#bfe0ee', water: '#5fb3dd', accent: '#3f8fc4', foot: '#5a6570',
+    });
+
+    Kit.legs(c, s, k.foot, 15);
+    if (m.sit) c.translate(0, 3);
+
+    // body: rounded box
+    const L = -28, R = 28, T = -82, B = -6, r = 10;
+    const g = c.createLinearGradient(L, 0, R, 0);
+    g.addColorStop(0, k.body); g.addColorStop(.6, k.body); g.addColorStop(1, k.bodyDark);
+    c.fillStyle = g; c.beginPath();
+    c.moveTo(L + r, T); c.lineTo(R - r, T); c.quadraticCurveTo(R, T, R, T + r);
+    c.lineTo(R, B - r); c.quadraticCurveTo(R, B, R - r, B);
+    c.lineTo(L + r, B); c.quadraticCurveTo(L, B, L, B - r);
+    c.lineTo(L, T + r); c.quadraticCurveTo(L, T, L + r, T); c.fill();
+
+    // control panel
+    c.fillStyle = k.panel; c.beginPath();
+    c.moveTo(L + r, T); c.lineTo(R - r, T); c.quadraticCurveTo(R, T, R, T + r);
+    c.lineTo(R, T + 13); c.lineTo(L, T + 13); c.lineTo(L, T + r); c.quadraticCurveTo(L, T, L + r, T); c.fill();
+    c.fillStyle = k.accent; e(c, -18, -75, 2.2, 2.2);
+    c.fillStyle = m.sleep ? k.ring : '#7fd38a'; e(c, -11, -75, 2.2, 2.2);
+    // dial that turns
+    const spin = m.sleep ? 0 : s.t * 2.5;
+    c.fillStyle = k.ring; e(c, 16, -75, 5, 5);
+    c.fillStyle = k.body; e(c, 16, -75, 3.6, 3.6);
+    c.strokeStyle = k.accent; c.lineWidth = 1.8; c.lineCap = 'round'; c.beginPath();
+    c.moveTo(16, -75); c.lineTo(16 + Math.cos(spin) * 3.4, -75 + Math.sin(spin) * 3.4); c.stroke();
+
+    // bubbles drifting off the top
+    if (!m.sleep) {
+      c.strokeStyle = k.accent; c.lineWidth = 1.2; c.fillStyle = '#ffffff';
+      for (let i = 0; i < 3; i++) {
+        const p = (s.t * .6 + i / 3) % 1;
+        const bx = -6 + i * 6 + Math.sin(s.t * 3 + i * 2) * 2 - s.sway * .3;
+        const by = -83 - p * 8, br = 1.5 + p * 1.8;
+        c.globalAlpha = 1 - p * .7; c.beginPath(); c.arc(bx, by, br, 0, 7); c.fill(); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+
+    // little arms
+    Kit.arms(c, s, 30, -44, () => {
+      c.fillStyle = k.bodyDark; e(c, 0, 7, 4.5, 8.5);
+      c.fillStyle = k.accent; e(c, 0, 14, 4.2, 3.6);
+    });
+
+    // porthole door
+    const px = f * .6, py = -38;
+    c.fillStyle = k.ring; e(c, px, py, 23, 23);
+    c.fillStyle = k.bodyDark; e(c, px, py, 21, 21);
+    c.fillStyle = k.glass; e(c, px, py, 19, 19);
+
+    // sloshing water inside
+    c.save();
+    c.beginPath(); c.arc(px, py, 19, 0, 7); c.clip();
+    const calm = m.sleep ? 0 : 1;
+    const level = -26 + Math.sin(s.t * 3) * 1.5 * calm;
+    const tilt = (s.sway * .4 + Math.sin(s.t * 2) * 1.2) * calm;
+    c.fillStyle = k.water; c.beginPath();
+    c.moveTo(px - 20, level - tilt);
+    c.quadraticCurveTo(px, level + Math.sin(s.t * 4) * 2 * calm, px + 20, level + tilt);
+    c.lineTo(px + 20, -16); c.lineTo(px - 20, -16); c.closePath(); c.fill();
+    c.fillStyle = '#ffffff'; c.globalAlpha = .7;
+    e(c, px - 8 + Math.sin(s.t * 2) * 2 * calm, -22, 1.6, 1.6);
+    e(c, px + 9, -21 - Math.abs(Math.sin(s.t * 3)) * 2 * calm, 1.2, 1.2);
+    c.globalAlpha = 1;
+    c.restore();
+
+    // glass shine
+    c.strokeStyle = '#ffffff'; c.globalAlpha = .6; c.lineWidth = 2.2; c.lineCap = 'round';
+    c.beginPath(); c.arc(px, py, 15, 3.6, 4.4); c.stroke(); c.globalAlpha = 1;
+
+    // face on the glass
+    Kit.eyes(c, s, { x: f, y: -43, gap: 8, size: .78, lid: k.glass, ink: '#1d3242' });
+    Kit.mouth(c, s, { x: f, y: -31, ink: '#1d3242', inside: '#3a1a2a' });
+    Kit.cheeks(c, s, f, -35, 14);
+
+    Kit.props(c, s, { x: f, eyeY: -43, gap: 8, size: .8, headY: -48, head: 31 });
+  },
+})
