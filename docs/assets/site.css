@@ -27,7 +27,8 @@ p{margin:0 0 14px}
 .top nav a.btn{color:#fff}.top nav a.btn:hover{color:#fff}
 .top .btn{min-height:40px;padding:0 16px}
 @media (max-width:760px){.top nav a.opt{display:none}.top nav{gap:14px}}
-@media (max-width:420px){.top nav a:not(.btn){display:none}}
+@media (max-width:540px){.top nav a:not(.btn){display:none}}
+.brand{white-space:nowrap}
 
 /* buttons */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:14px;background:var(--ink);color:#fff;font:inherit;font-weight:700;text-decoration:none;border:0;cursor:pointer}
