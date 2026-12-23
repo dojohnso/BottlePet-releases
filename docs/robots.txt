@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://bottlepets.app/sitemap.xml
+Sitemap: https://bottlepet.app/sitemap.xml
