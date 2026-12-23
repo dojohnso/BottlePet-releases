@@ -14,7 +14,7 @@ const perches = [...document.querySelectorAll('[data-perch]')];
 let queued = false;
 const world = () => {
   queued = false;
-  const W = innerWidth, H = innerHeight, head = $('.top')?.getBoundingClientRect().bottom || 0, b = bottle.getBoundingClientRect(), windows = [];
+  const W = document.documentElement.clientWidth || innerWidth, H = innerHeight, head = $('.top')?.getBoundingClientRect().bottom || 0, b = bottle.getBoundingClientRect(), windows = [];
   perches.forEach((el, i) => {
     const r = el.getBoundingClientRect();
     if (r.width < 70 || r.bottom < head || r.top > H || !el.offsetParent) return;
