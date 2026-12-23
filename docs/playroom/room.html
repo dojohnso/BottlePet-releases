@@ -26,8 +26,10 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 #tray button:active{background:#f6e2c8}#tray svg,#tray img{width:46px;height:46px;pointer-events:none;-webkit-user-drag:none}
 #tray [aria-pressed=true]{background:#128c81;color:#fff}
 .carry{position:fixed;left:0;top:0;width:64px;height:64px;z-index:60;pointer-events:none}.carry svg{width:100%;height:100%}
-#note{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}#note.on{opacity:1}
+#note{position:fixed;left:50%;top:max(18px,calc(env(safe-area-inset-top,0px) + 8px));transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}#note.on{opacity:1}
 dialog{border:0;border-radius:24px;padding:24px;background:#fff8f0;color:var(--ink);box-shadow:0 20px 60px #43202c80;max-width:min(360px,88vw);text-align:center;font-size:18px}dialog::backdrop{background:#43202c80}dialog p{margin:0 0 20px}dialog button{min-width:120px;height:50px;border-radius:14px;margin:0 5px;background:#f3dfc6;font-size:17px}dialog .go{background:#c4452f;color:#fff}
+#clock{position:fixed;right:16px;top:max(16px,calc(env(safe-area-inset-top,0px) + 8px));z-index:45;height:46px;padding:0 18px;border-radius:23px;background:var(--ink);color:#fff;font-size:18px;font-variant-numeric:tabular-nums}
+#times{width:440px;max-width:92vw}#times h2{margin:0 0 6px;font-size:22px}#times h3{margin:18px 0 8px;font-size:18px}#times small{display:block;font-size:14px;font-weight:500}#times div{display:flex;gap:8px;justify-content:center}#times div button{min-width:0;flex:1;margin:0;height:58px;font-size:20px;line-height:1}#times div button small{font-size:12px}#times>form>button{margin-top:20px;background:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <div id="room">
@@ -42,6 +44,8 @@ dialog{border:0;border-radius:24px;padding:24px;background:#fff8f0;color:var(--i
 <nav id="tray" aria-label="Toys and characters"></nav>
 <input id="pick" type="file" multiple hidden>
 <dialog id="ask"><form method="dialog"><p></p><button value="no" autofocus>Keep</button><button value="yes" class="go">Remove</button></form></dialog>
+<dialog id="times"><form method="dialog"><h2>Set a timer</h2><h3>Nap <small>The pet sleeps too</small></h3><div data-kind="nap"></div><h3>Homework <small>The pet reads quietly</small></h3><div data-kind="homework"></div><button value="">Cancel</button></form></dialog>
+<button id="clock" hidden></button>
 <div id="note" role="status"></div>
 
 <script>
@@ -1437,6 +1441,7 @@ const start = idea => { plan = { name: idea.name, on: idea.on, kick: idea.kick, 
 const spotOf = on => { const o = toys[on] || things[on] || things.toybox; return o ? o.x + (o.w || 0) / 2 : W / 2; };
 const think = (t, p) => {
   if (mood.id !== saved.who) mood = { id: saved.who, likes: favourites(saved.who || 'genie') };
+  if (saved.timer) petDark = 0;
   if (dark && petDark && t > petDark) { petDark = 0; lights(false); }
   if (plan) {
     if (home || dark || p.mode === 'held' || ['eat', 'hold'].includes(p.act)) return stop();
@@ -1445,7 +1450,9 @@ const think = (t, p) => {
     if (state === 'give up') { diary.push('not reached ' + plan.on); stop(); idleUntil = t + 3; }
     return;
   }
+  if (saved.timer?.kind === 'homework' && p.act === 'sleep' && t > idleUntil && !home && !dark) { Pet.mood('look', .8); return; }
   if (t < idleUntil || home || dark || p.mode !== 'ground' || ['sleep', 'eat', 'hold', 'dizzy', 'dance', 'yawn', 'chew'].includes(p.act)) return;
+  if (saved.timer) return keepCompany(t);
   const list = ideas(); for (const i of list) want[i.on] = Math.min(1.6, (want[i.on] ?? 1) + (loves(i.on) ? .3 : .16));
   if (Math.random() < .25) { idleUntil = t + 3 + Math.random() * 6; return; }   // nothing appeals just now
   let at = Math.random() * list.reduce((a, i) => a + i.weight, 0); const idea = list.find(i => (at -= i.weight) <= 0); if (!idea) return;
@@ -1503,12 +1510,13 @@ const tellWidget = () => {
   native('pet', { id: saved.who, name: ch.name, smoke: ch.smoke, pokes: ch.lines.poke, pictures: Object.fromEntries(Object.entries(POSES).map(([k, o]) => [k, picture(ch, o).split(',')[1]])) });
 };
 const choose = id => { saved.who = id; keep(); Pet.setup({ character: id }); $('#fill').setAttribute('fill', window.Characters[id].smoke); tray.querySelectorAll('[data-who]').forEach(o => o.setAttribute('aria-pressed', o.dataset.who === id)); tellWidget(); };
+const ask = (question, yes, then) => { const box = $('#ask'); box.querySelector('p').textContent = question; box.querySelector('.go').textContent = yes; box.returnValue = ''; box.showModal(); box.onclose = () => { if (box.returnValue === 'yes') then(); }; };
 // Only characters you added can be removed. The .bottlepet file they came from isn't touched.
 const farewell = id => {
-  const ch = window.Characters[id], box = $('#ask'); box.querySelector('p').textContent = `Remove ${ch.name} from the playroom?`; box.showModal();
-  box.onclose = () => {
-    if (box.returnValue !== 'yes') return; stop(); if (saved.who === id) choose('genie'); Pet.remove(id); delete saved.mine[id]; keep(); drawTray(); note(`${ch.name} moved out. Add the file again to bring them back.`);
-  };
+  const ch = window.Characters[id];
+  ask(`Remove ${ch.name} from the playroom?`, 'Remove', () => {
+    stop(); if (saved.who === id) choose('genie'); Pet.remove(id); delete saved.mine[id]; keep(); drawTray(); note(`${ch.name} moved out. Add the file again to bring them back.`);
+  });
 };
 const button = (label, inner, pressed) => { const b = document.createElement('button'); b.innerHTML = inner; b.append(label); if (pressed != null) b.setAttribute('aria-pressed', pressed); return b; };
 const portrait = ch => { const k = document.createElement('canvas'); k.width = k.height = 120; const g = k.getContext('2d'); g.translate(60, 113); g.scale(1.22, 1.22); ch.draw(g, { act: 'idle', air: false, t: 0, dir: 0, walk: 0, sway: 0, lookX: 0, lookY: 0, near: false, low: false, blink: false, fx: null }); const i = new Image(); i.src = k.toDataURL(); i.alt = ''; return i.outerHTML; };
@@ -1541,9 +1549,41 @@ const drawTray = () => {
     }
   }
   const add = button('Add', S('<circle cx="24" cy="24" r="17" fill="#fff"/><path d="M24 16V32M16 24H32"/>')); add.setAttribute('aria-label', 'Add a character file'); add.onclick = () => inApp ? native('pick') : $('#pick').click(); tray.append(add);
+  const when = button('Timer', S('<circle cx="24" cy="26" r="16" fill="#fff3e3"/><path d="M24 16V26L31 30M19 5H29M24 5V10"/>')); when.onclick = () => saved.timer ? askStop() : $('#times').showModal(); tray.append(when);
   const speaker = () => S(`<path d="M8 19H15L25 10V38L15 29H8Z" fill="#8fd8cc"/>${saved.quiet ? '<path d="M32 19L42 29M42 19L32 29"/>' : '<path d="M31 18Q35 24 31 30M36 13Q43 24 36 35"/>'}`);
   const hear = button('Sound', speaker(), !saved.quiet); hear.classList.add('plain'); hear.onclick = () => { saved.quiet = !saved.quiet; keep(); hear.innerHTML = speaker(); hear.append('Sound'); hear.setAttribute('aria-pressed', !saved.quiet); sound.pop(); }; tray.append(hear);
 };
+
+/* ---------- nap and homework timers. The pet joins in: it sleeps through a nap and reads during homework ---------- */
+const KINDS = { nap: { name: 'Nap', minutes: [10, 20, 30, 60], done: 'Nap’s over. Good morning!' }, homework: { name: 'Homework', minutes: [10, 20, 30, 45], done: 'All done. Nice work!' } };
+const clock = $('#clock');
+const setTimer = (kind, minutes) => {
+  const start = Date.now(); saved.timer = { kind, start, end: start + minutes * 60000 }; keep(); stop(); idleUntil = 0; petDark = 0; want.books = 1;
+  tone(500, 1, .01, 'sine', .001);   // lets the sound at the end play, since browsers only start sound from a tap
+  if (home) Pet.comeOut('hello'); if (kind === 'homework') lightsOn();
+  tickTimer(); native('timer', { ...saved.timer, isNew: true });
+};
+// finished: it ran out, rather than being stopped.
+const stopTimer = finished => {
+  const was = saved.timer; if (!was) return; delete saved.timer; keep(); clock.hidden = true; native('timer'); stop(); idleUntil = last + 4; if (was.kind === 'nap') lightsOn();
+  if (!finished || Date.now() - was.end > 600000) return;   // too long ago to celebrate
+  [660, 880, 1100].forEach((f, i) => tone(f, f * 1.01, .5, 'sine', .12, i * .22)); note(KINDS[was.kind].done);
+  idleUntil = last + 9; setTimeout(() => { if (!home && !saved.timer) Pet.mood('cheer', 3); }, 900);
+  setTimeout(() => { if (!home && !saved.timer && !dark && !plan) Pet.come(W * .5, floor); }, 4200);   // up and out of bed
+};
+const tickTimer = () => {
+  const o = saved.timer; if (!o) return; const left = Math.ceil((o.end - Date.now()) / 1000); if (left <= 0) return stopTimer(true);
+  const h = Math.floor(left / 3600), m = Math.floor(left / 60) % 60, s = String(left % 60).padStart(2, '0'), text = `${KINDS[o.kind].name} ${h ? h + ':' + String(m).padStart(2, '0') : m}:${s}`;
+  if (clock.textContent !== text) { clock.textContent = text; clock.setAttribute('aria-label', `${text} left. Stop the timer`); } clock.hidden = false;
+};
+const askStop = () => ask(`Stop the ${KINDS[saved.timer.kind].name.toLowerCase()} timer?`, 'Stop', () => stopTimer(false));
+clock.onclick = askStop;
+const keepCompany = t => {
+  if (saved.timer.kind === 'nap') { idleUntil = t + 15; lights(true); return; }   // if you turned the light on, it goes back to bed after a while
+  plan = { name: 'study', on: 'books', i: -1, steps: [...(things.books ? [go(() => [clamp(things.books.x - 30 * u, 40, W - 40), floor])] : []), run(() => Pet.read(25)), pause(24)] }; diary.push('study books'); Pet.busy(true);
+};
+for (const [kind, k] of Object.entries(KINDS)) for (const m of k.minutes) { const b = document.createElement('button'); b.innerHTML = `${m}<br><small>min</small>`; b.setAttribute('aria-label', `${k.name}, ${m} minutes`); b.onclick = () => setTimer(kind, m); $(`#times [data-kind=${kind}]`).append(b); }
+setInterval(tickTimer, 250); document.addEventListener('visibilitychange', tickTimer);
 
 /* ---------- characters from .bottlepet files ---------- */
 const TRICKS = /constructor|__proto__|prototype|globalThis|webkit|\\u00|\b(eval|Function|import)\s*\(/;
@@ -1568,7 +1608,8 @@ Pet.setup({ energy: 1, character: saved.who }); $('#fill').setAttribute('fill', 
 drawTray(); layout(); addEventListener('resize', layout); requestAnimationFrame(roll);
 setTimeout(() => Pet.comeOut('hello'), 600);
 tellWidget();
-window.playroom = { takeIn, diary, toys, get plan() { return plan && plan.name + ' ' + plan.on + ' ' + plan.i; } };
+if (saved.timer) tickTimer(); native('timer', saved.timer);
+window.playroom = { takeIn, stopTimer: () => stopTimer(false), diary, toys, get plan() { return plan && plan.name + ' ' + plan.on + ' ' + plan.i; } };
 if (!saved.met) setTimeout(() => { saved.met = true; keep(); things.toybox?.el.classList.add('hint'); note('There’s something in the toy chest…'); }, 5000);
 }
 
