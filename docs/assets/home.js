@@ -98,6 +98,11 @@ addEventListener('click', e => { if (swallowClick) { e.preventDefault(); e.stopP
 // whole window, not the chip, so a release anywhere ends it and the chip can be dragged again.
 const pet = () => { const s = Pet.state(); return { out: s.mode === 'ground' || s.mode === 'air', x: s.x, y: s.y - 32 * s.size }; };
 const near = (x, y, reach = 150) => { const p = pet(); return p.out && Math.hypot(p.x - x, p.y - y) < reach; };
+// It can only eat with its feet on something, so wait a moment if it's mid-hop.
+const feed = (name, tries = 0) => {
+  if (home) { letOut(who); return setTimeout(() => feed(name), 1800); }
+  if (Pet.state().mode === 'ground') Pet.feed(name, false); else if (tries < 40) setTimeout(() => feed(name, tries + 1), 100);
+};
 let drag = null;
 const endDrag = (e, eat) => {
   if (!drag) return;

@@ -10,7 +10,7 @@
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://bottlepet.app/assets/og.png">
 <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml"><link rel="icon" href="../assets/favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="privacy-policy" href="../privacy/">
-<link rel="stylesheet" href="../assets/site.css?v=5">
+<link rel="stylesheet" href="../assets/site.css?v=6">
 <style>
 :root{color-scheme:light;--ink:#3a1a26;--soft:#6d4a4a;--sand:#fdf1e2;--teal:#0f7d74}
 *{box-sizing:border-box;min-width:0}body{margin:0;background:var(--sand);color:var(--ink);font:17px/1.55 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -65,5 +65,5 @@ fetch('../characters.json').then(r => r.json()).then(all => list.append(...all.m
   const get = make('a', 'Download', { className: 'btn', href: file, download: ch.name.replace(/[/:]/g, '-') + '.bottlepet' }); get.setAttribute('aria-label', 'Download ' + ch.name);
   card.append(stage, make('h2', ch.name), make('p', ch.about), make('p', 'by ' + ch.by, { className: 'by' }), get); wake.observe(stage); return card;
 }))).catch(() => list.append(make('p', 'The characters couldn’t be loaded. Try refreshing the page.')));
-}</script><script src="../assets/site.js?v=5" defer></script>
+}</script><script src="../assets/site.js?v=6" defer></script>
 </body></html>
