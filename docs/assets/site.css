@@ -24,6 +24,7 @@ p{margin:0 0 14px}
 .top nav{display:flex;gap:18px;align-items:center}
 .top nav a{color:var(--ink);text-decoration:none;font-weight:600;font-size:16px}
 .top nav a:hover,.top nav a[aria-current]{color:var(--teal)}
+.top nav a.btn{color:#fff}.top nav a.btn:hover{color:#fff}
 .top .btn{min-height:40px;padding:0 16px}
 @media (max-width:760px){.top nav a.opt{display:none}.top nav{gap:14px}}
 @media (max-width:420px){.top nav a:not(.btn){display:none}}
@@ -128,12 +129,12 @@ footer.site button.link{background:none;border:0;padding:0;color:#fff3e6;font:in
 #pet #say.on{opacity:1}
 html.pet-hover,html.pet-hover *{cursor:grab!important}
 html.pet-held,html.pet-held *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
-.bottle{position:fixed;right:18px;bottom:16px;z-index:65;width:58px;height:72px;border:0;padding:0;background:none;cursor:pointer;filter:drop-shadow(0 6px 10px #6a2a3a40);transition:transform .15s}
+.bottle{position:relative;flex:none;width:34px;height:44px;margin-left:-4px;border:0;padding:0;background:none;cursor:pointer;transition:transform .15s}
 .bottle:hover{transform:translateY(-3px) rotate(-4deg)}
 .bottle svg{width:100%;height:100%}
 .bottle .cork{transition:transform .3s}
-.bottle.out .cork{transform:translate(4px,-6px) rotate(28deg);transform-origin:16px 8px}
-.picker{position:fixed;right:16px;bottom:100px;z-index:70;width:min(330px,calc(100vw - 32px));background:#fff;border-radius:20px;padding:16px;box-shadow:0 16px 44px #2b1a2240}
+.bottle .cork{transform-box:fill-box;transform-origin:center}.bottle.out .cork{transform:translate(5px,-2px) rotate(35deg)}
+.picker{position:fixed;right:max(16px,calc((100vw - 1120px) / 2));top:calc(var(--head) + 8px);z-index:70;width:min(330px,calc(100vw - 32px));background:#fff;border-radius:20px;padding:16px;box-shadow:0 16px 44px #2b1a2240}
 .picker[hidden]{display:none}
 .picker h2{font-size:18px;margin:0 0 10px}
 .picker .who{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
