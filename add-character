@@ -9,7 +9,7 @@ Needs GitHub's command-line tool, signed in, for issues: gh auth login"""
 import argparse, base64, datetime, html, http.server, json, pathlib, re, secrets, subprocess, sys, threading, webbrowser
 
 ROOT = pathlib.Path(__file__).resolve().parent
-DOCS, REPO, SITE = ROOT / "docs", "dojohnso/BottlePet-releases", "https://dojohnso.github.io/BottlePet-releases/"
+DOCS, REPO, SITE = ROOT / "docs", "dojohnso/BottlePet-releases", "https://dojohnso.github.io/BottlePet-releases/gallery/"
 # The same list the app refuses. No character needs these, and they are how code gets at the page around it.
 TRICKS = re.compile(r"constructor|__proto__|prototype|globalThis|webkit|\\u00|\b(eval|Function|import)\s*\(")
 

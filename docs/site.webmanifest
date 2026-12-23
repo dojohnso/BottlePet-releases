@@ -1,0 +1,13 @@
+{
+  "name": "Bottle Pet",
+  "short_name": "Bottle Pet",
+  "description": "A desktop pet for your Mac that lives in a bottle in your menu bar.",
+  "start_url": "./",
+  "display": "browser",
+  "background_color": "#fdf1e2",
+  "theme_color": "#ef8259",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

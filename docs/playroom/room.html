@@ -1,0 +1,1576 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Pet playroom</title>
+<meta name="claude:search" content="A touch playroom for Bottle Pet characters, made for iPad and iPhone. A small creature pours out of a bottle and hops around a cosy bedroom, where you can throw it, pet it, feed it toys, play ball, move the furniture and turn off the lights. Also a virtual pet or a no-pressure Tamagotchi.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;--ink:#43202c;--tray:#fff3e3}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}body{overflow:hidden;background:#8f4636;color:var(--ink);font:600 15px/1.3 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}:focus-visible{outline:3px solid #128c81;outline-offset:2px;border-radius:10px}
+#room{position:fixed;inset:0;touch-action:none;overflow:hidden}
+#back{position:absolute;inset:0;width:100%;height:100%}
+.thing{position:absolute;touch-action:none;cursor:grab}.thing svg{display:block;width:100%;height:100%;overflow:visible;pointer-events:none}
+#cv{position:fixed;left:0;top:0;pointer-events:none;will-change:transform;z-index:20}
+#say{position:fixed;left:0;top:0;z-index:40;pointer-events:none;background:#fff;color:#2b1a22;border-radius:14px;padding:7px 14px;font-size:17px;white-space:nowrap;opacity:0;transition:opacity .2s;box-shadow:0 3px 12px #43202c55}#say.on{opacity:1}
+#toys{position:absolute;inset:0;z-index:21;pointer-events:none}.toy{position:absolute;left:0;top:0;pointer-events:auto;touch-action:none;cursor:grab}.toy.carried{opacity:0;pointer-events:none}.toy svg{pointer-events:none;display:block}
+.bubble{position:absolute;left:0;top:0;pointer-events:auto;border-radius:50%;border:2px solid #ffffffd0;background:radial-gradient(circle at 32% 28%,#fffffff0 0 9%,#ffffff30 12%,#8fd8f040 60%,#f2b8e055)}.smoke{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:#fff8f0}
+.thing>svg+.inside+svg{position:absolute;inset:0}.lid{transition:transform .22s cubic-bezier(.3,1.6,.6,1);transform-origin:90px 26px;transform-box:view-box}.hollow{opacity:0;transition:opacity .1s}.open .hollow{opacity:1}.open .lid{transform:translateY(-56px)}.over .lid{transform:translateY(-20px) rotate(-7deg)}.over .hollow{opacity:0}.open.over .lid{transform:translateY(-64px)}.open.over .hollow{opacity:1}
+.inside{position:absolute;inset:0;display:none}.inside p{z-index:1}.open .inside{display:block}.inside button{position:absolute;animation:bob 1.7s ease-in-out infinite;touch-action:none}.inside button svg{pointer-events:none}.inside p{position:absolute;left:50%;bottom:112%;transform:translateX(-50%);margin:0;background:#fff;border-radius:12px;padding:5px 12px;white-space:nowrap}
+@keyframes bob{50%{translate:0 -7px}}.gulp{animation:gulp .26s}@keyframes gulp{40%{scale:1.06 .9}}.hint{animation:hint .5s 3}@keyframes hint{25%{rotate:-2.5deg}75%{rotate:2.5deg}}
+#tray .plain[aria-pressed]{background:none;color:inherit}
+#night{position:absolute;inset:0;z-index:30;pointer-events:none;background:radial-gradient(circle at var(--mx) var(--my),#1a1f4a55 0,#141838c8 55%);opacity:0;transition:opacity .9s}.dark #night{opacity:1}
+#bottle{position:absolute;z-index:19;touch-action:manipulation}#bottle svg{display:block;width:100%;height:100%;overflow:visible}
+#cork{transition:transform .25s;transform-origin:16px 5px}.out #cork{transform:translate(9px,3px) rotate(65deg)}#fill{transition:opacity .4s}.out #fill{opacity:.12}
+#tray{position:fixed;left:0;right:0;bottom:0;z-index:50;height:calc(92px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);background:var(--tray);box-shadow:0 -4px 20px #43202c40;display:flex;align-items:center;gap:6px;overflow-x:auto;scrollbar-width:none;padding-inline:12px;touch-action:pan-x}
+#tray::-webkit-scrollbar{display:none}#tray hr{flex:none;width:2px;height:52px;border:0;background:#ecd8bf;margin:0 8px}
+#tray button{flex:none;min-width:68px;padding:0 4px;height:76px;border-radius:16px;display:grid;place-items:center;align-content:center;gap:2px;font-size:13px;touch-action:pan-x}
+#tray button:active{background:#f6e2c8}#tray svg,#tray img{width:46px;height:46px;pointer-events:none;-webkit-user-drag:none}
+#tray [aria-pressed=true]{background:#128c81;color:#fff}
+.carry{position:fixed;left:0;top:0;width:64px;height:64px;z-index:60;pointer-events:none}.carry svg{width:100%;height:100%}
+#note{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}#note.on{opacity:1}
+dialog{border:0;border-radius:24px;padding:24px;background:#fff8f0;color:var(--ink);box-shadow:0 20px 60px #43202c80;max-width:min(360px,88vw);text-align:center;font-size:18px}dialog::backdrop{background:#43202c80}dialog p{margin:0 0 20px}dialog button{min-width:120px;height:50px;border-radius:14px;margin:0 5px;background:#f3dfc6;font-size:17px}dialog .go{background:#c4452f;color:#fff}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div id="room">
+<svg id="back" aria-hidden="true"></svg>
+<div id="things"></div>
+<button id="bottle" aria-label="Bottle: call your pet out or send it home"><svg viewBox="0 0 32 40"><path d="M2 42V46Q2 49 5 49M30 42V46Q30 49 27 49" fill="none" stroke="#6b3a2a" stroke-width="2.4" stroke-linecap="round"/><rect x="-7" y="38" width="46" height="5" rx="1.8" fill="#a8664a"/><path d="M13 8V15Q13 18 9 21Q4 25 5 31Q6 38 16 38T27 31Q28 25 23 21Q19 18 19 15V8Z" fill="#fff8f0cc"/><path id="fill" d="M7 27Q16 23 25 27Q27 37 16 37Q5 37 7 27Z" fill="#19a79a"/><path d="M13 8V15Q13 18 9 21Q4 25 5 31Q6 38 16 38T27 31Q28 25 23 21Q19 18 19 15V8Z" fill="none" stroke="#43202c" stroke-width="1.8" stroke-linejoin="round"/><path d="M11.500 8.500H20.500" stroke="#43202c" stroke-width="2" stroke-linecap="round"/><rect id="cork" x="13" y="1" width="6" height="7" rx="1.500" fill="#b8703f"/></svg></button>
+<canvas id="cv"></canvas>
+<div id="toys"></div>
+<div id="night"></div>
+<div id="say" aria-live="polite"></div>
+</div>
+<nav id="tray" aria-label="Toys and characters"></nav>
+<input id="pick" type="file" multiple hidden>
+<dialog id="ask"><form method="dialog"><p></p><button value="no" autofocus>Keep</button><button value="yes" class="go">Remove</button></form></dialog>
+<div id="note" role="status"></div>
+
+<script>
+// Drawing helpers shared by the characters. Everything is drawn with the feet at 0,0, facing up the
+// negative y axis, about 64 units wide and 85 tall.
+//
+// s, the pose the engine passes to draw(c, s):
+//   act   idle look walk sit sleep happy cheer dance eat chew yawn wide surf dizzy yuck sad
+//   air   true while falling, thrown or carried     near  true while a file is close
+//   t     time in seconds                           walk  step phase
+//   dir   -1 or 1, the way it faces                 sway  how far loose bits trail behind
+//   lookX, lookY  where the eyes point, -1 to 1     blink, low (battery), fx (phones specs tint puff)
+{
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const mix = (a, b, n) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => Math.round(v + (q[i] - v) * n))})`; };
+
+const Kit = {
+  ellipse(c, x, y, a, b, r = 0) { c.beginPath(); c.ellipse(x, y, a, b, r, 0, 7); c.fill(); },
+
+  // Takes named hex colours. Cycles hues for fx 'tint' and dulls them when the battery is low.
+  colors(s, list) {
+    const out = {};
+    Object.entries(list).forEach(([k, v], i) => {
+      const [r, g, b] = rgb(v), light = (Math.max(r, g, b) + Math.min(r, g, b)) / 5.1;
+      out[k] = s.fx === 'tint' ? `hsl(${(s.t * 150 + i * 30) % 360} 62% ${light}%)` : s.low ? mix(v, '#8a9094', .45) : v;
+    });
+    return out;
+  },
+
+  mood(s) {
+    const a = s.act, air = s.air, sleep = a === 'sleep' && !air;
+    return { sleep, sit: (a === 'sit' || sleep) && !air, shut: sleep || a === 'yawn', dizzy: a === 'dizzy',
+      joy: ['happy', 'cheer', 'dance', 'eat'].includes(a), big: air || a === 'wide' || s.near || a === 'surf',
+      up: air || a === 'cheer' || a === 'surf' ? 1 : s.near || a === 'dance' ? .6 : 0 };
+  },
+
+  legs(c, s, color, gap = 10) {
+    const m = Kit.mood(s), e = Kit.ellipse, w = s.walk, k = Math.sin(s.t * 14) * 3;
+    c.fillStyle = color;
+    if (s.air) { e(c, -gap, 3 + k, 6, 8); e(c, gap, 3 - k, 6, 8); }
+    else if (m.sit) { e(c, -gap - 3, -3, 9, 5); e(c, gap + 3, -3, 9, 5); }
+    else if (s.act === 'walk') {
+      const stride = Math.cos(w) * -s.dir * 6;   // a lifted foot swings the way it's facing
+      e(c, -gap + 1 + stride, -3 - Math.max(0, Math.sin(w)) * 7, 8, 5);
+      e(c, gap - 1 - stride, -3 - Math.max(0, -Math.sin(w)) * 7, 8, 5);
+    } else { e(c, -gap, -3, 8, 5); e(c, gap, -3, 8, 5); }
+  },
+
+  // Calls paint(side) for each arm, with the shoulder at 0,0 and the arm hanging down.
+  arms(c, s, x, y, paint) {
+    // Holding a file: the engine draws the file first, then these arms reaching in over it.
+    if (s.holding && !s.reaching) { s.reaching = () => Kit.arms(c, s, x, y, paint); return; }
+    const up = Kit.mood(s).up;
+    for (const i of [-1, 1]) {
+      let r = i * (.5 - up * 2.3);
+      if (s.act === 'dance') r += Math.sin(s.t * 7 + i) * .5;
+      if (s.air) r += Math.sin(s.t * 16 + i) * .3;
+      if (s.holding) r = -i * .72;
+      c.save(); c.translate(i * x, y); c.rotate(-r); paint(i); c.restore();
+    }
+  },
+
+  eyes(c, s, { x = 0, y = -35, gap = 10, size = 1, lid, ink = '#10312f' }) {
+    const m = Kit.mood(s), e = Kit.ellipse, a = s.act;
+    c.lineWidth = 2.4; c.lineCap = 'round';
+    for (const i of [-1, 1]) {
+      c.save(); c.translate(x + i * gap, y); c.scale(size, size); c.strokeStyle = ink; c.beginPath();
+      if (m.shut || (s.blink && !m.joy && !m.dizzy)) { c.arc(0, -2, 5, .3, 2.84); c.stroke(); }
+      else if (m.joy) { c.arc(0, 3, 5, 3.5, 5.9); c.stroke(); }
+      else if (m.dizzy) {
+        for (let k = 0; k < 22; k++) { const q = k * .6 + s.t * 8 * i; c.lineTo(Math.cos(q) * k * .3, Math.sin(q) * k * .3); }
+        c.stroke();
+      } else {
+        c.fillStyle = '#fff'; e(c, 0, 0, m.big ? 8.5 : 7, m.big ? 9.5 : 8);
+        c.fillStyle = ink; e(c, s.lookX * 3, s.lookY * 3, m.big ? 3.2 : 4, m.big ? 3.6 : 4.6);
+        c.fillStyle = '#fff'; e(c, s.lookX * 3 + 1.3, s.lookY * 3 - 1.6, 1.4, 1.4);
+        if (a === 'yuck' || a === 'sad') { const k = a === 'sad' ? -i * 2 : i * 2; c.beginPath(); c.moveTo(-6, -11 + k); c.lineTo(6, -11 - k); c.stroke(); }
+        if (lid && (s.low || a === 'sit')) { c.fillStyle = lid; c.fillRect(-9, -10, 18, s.low ? 9 : 6); }
+      }
+      c.restore();
+    }
+  },
+
+  mouth(c, s, { x = 0, y = -23, ink = '#10312f', inside = '#4a1420' }) {
+    const m = Kit.mood(s), e = Kit.ellipse, a = s.act, chew = Math.sin(s.t * 18);
+    c.fillStyle = inside; c.strokeStyle = ink; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath();
+    if (s.near) e(c, x, y + 1, 8, 8);
+    else if (a === 'eat' || a === 'chew') e(c, x, y, 5 + chew * 2, 2.5 + Math.abs(chew) * 3);
+    else if (a === 'yawn') e(c, x, y + 1, 5, 7);
+    else if (m.big) e(c, x, y, 3.5, 4);
+    else if (a === 'yuck' || a === 'sad') { c.arc(x, y + 4, 5, 3.5, 5.9); c.stroke(); }
+    else if (m.sleep) e(c, x, y, 2, 2);
+    else if (m.joy) { c.arc(x, y - 2, 6, 0, 3.14); c.fill(); }
+    else { c.arc(x, y - 4, 5, .5, 2.64); c.stroke(); }
+  },
+
+  cheeks(c, s, x, y, gap = 19) {
+    c.fillStyle = '#ff9d86'; c.globalAlpha = Kit.mood(s).joy ? .8 : .4;
+    Kit.ellipse(c, x - gap, y, 4, 2.6); Kit.ellipse(c, x + gap, y, 4, 2.6); c.globalAlpha = 1;
+  },
+
+  // Reading glasses and headphones, when a reaction asks for them.
+  props(c, s, { x = 0, eyeY = -35, gap = 10, headY = -34, head = 29, size = 1 }) {
+    if (s.fx === 'specs') {
+      c.lineWidth = 2.6; c.strokeStyle = '#2b1a22';
+      for (const i of [-1, 1]) { c.beginPath(); c.arc(x + i * gap, eyeY, 9.5 * size, 0, 7); c.stroke(); }
+    }
+    if (s.fx === 'phones') {
+      c.strokeStyle = '#d9573f'; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.arc(0, headY, head, 3.4, 6.02); c.stroke();
+      c.fillStyle = '#d9573f'; Kit.ellipse(c, -head + 1, headY - 2, 6, 9); Kit.ellipse(c, head - 1, headY - 2, 6, 9);
+    }
+  },
+};
+window.Kit = Kit;
+window.Characters = {};
+}
+
+</script>
+<script>
+// A character pack: what the pet looks like, what it says, and how it reacts to files.
+// The engine decides where the pet is and what it is doing; this file only decides how that looks.
+// To add a character: copy this file, change the name and the last line, and add it to index.html.
+{
+const genie = {
+  name: 'Genie',
+  loves: ['bubbles', 'lamp'], ignores: ['books'],   // things in the playroom
+  smoke: '#19a79a',   // trail in and out of the bottle
+  puff: '#4cc4b6',    // little clouds
+
+  lines: {
+    hello: ['Oh, hello.'],
+    back: ['You’re back!'],
+    poke: ['Hm?', 'Boop.', 'Hey!', 'That tickles.'],
+    woken: ['I’m up!'],
+    petted: ['Mmm.', 'Left a bit…', 'Yes. That spot.'],
+    lowBattery: ['Running on fumes…'],
+    popped: ['…compressed.'],
+    passed: ['Shipped it!', 'Wish granted.'], failed: ['We’ll get it next time.', 'That wish needs work.'],
+  },
+
+  // act = pose, secs = how long, fx = prop or effect, shower = characters that float up,
+  // next = pose to go into afterwards, spit = throw the file back out.
+  reactions: {
+    audio:  { say: 'This one slaps.', act: 'dance', secs: 5, fx: 'phones' },
+    image:  { say: 'I can taste the colours.', act: 'happy', secs: 5, fx: 'tint' },
+    code:   { say: 'Crunchy. Is that a tab or spaces?', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Page 1 of 94…', act: 'yawn', secs: 2, next: 'sleep' },
+    zip:    { say: 'Bigger than it looked…', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Carry the two…', act: 'chew', secs: 3.5, shower: '1234567890+=%' },
+    video:  { say: 'Shh. It’s starting.', act: 'wide', secs: 4 },
+    app:    { say: 'Pleh. Not eating an app.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'Roomy in there.', act: 'wide', secs: 2.5 },
+    odd:    { say: 'Huh. Never had one of those.', act: 'look', secs: 2.5 },
+  },
+
+  // kit.js explains s and has the shared parts.
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, { main, dark, lite } = Kit.colors(s, { main: '#19a79a', dark: '#0f7d74', lite: '#8fe3d4' });
+    Kit.legs(c, s, dark);
+    if (m.sit) c.translate(0, 3);
+
+    // smoke curl
+    const y = s.sway - (s.act === 'walk' ? s.dir * 5 : 0) + Math.sin(s.t * 2.2) * 4;
+    c.fillStyle = main; c.beginPath(); c.moveTo(-12, -50);
+    c.bezierCurveTo(-10, -66, 8 + y, -62, 2 + y, -76); c.bezierCurveTo(1 + y, -82, 10 + y, -86, 13 + y, -80);
+    c.bezierCurveTo(20 + y, -68, 16, -60, 13, -49); c.fill();
+
+    // body
+    const g = c.createLinearGradient(-20, -56, 22, 0); g.addColorStop(0, main); g.addColorStop(1, dark);
+    c.fillStyle = g; c.beginPath(); c.moveTo(-21, -6); c.bezierCurveTo(-35, -28, -24, -57, 0, -57);
+    c.bezierCurveTo(24, -57, 35, -28, 21, -6); c.quadraticCurveTo(0, 1, -21, -6); c.fill();
+    const f = s.dir * 4;
+    c.fillStyle = lite; c.globalAlpha = .5; e(c, f * .7, -15, 14, 10); c.globalAlpha = 1;
+
+    // arms with gold cuffs
+    Kit.arms(c, s, 24, -28, () => { c.fillStyle = main; e(c, 0, 8, 5, 10); c.fillStyle = '#f3b73e'; c.fillRect(-5.5, 9, 11, 3.5); });
+    Kit.eyes(c, s, { x: f, lid: main });
+    Kit.cheeks(c, s, f * .6, -26);
+    Kit.mouth(c, s, { x: f });
+    Kit.props(c, s, { x: f });
+  },
+};
+
+window.Characters.genie = genie;
+}
+
+</script>
+<script>
+// A small, gruff house gnome with a very tall hat.
+{
+const nisse = {
+  name: 'Nisse',
+  loves: ['books', 'chest'], ignores: ['trampoline'],   // things in the playroom
+  smoke: '#c23b34', puff: '#f3ece2',
+
+  lines: {
+    hello: ['Hmph. Hello.'], back: ['Kept an eye on things.'],
+    poke: ['Mind the beard.', 'What now?', 'Careful.', 'Hmph!'], woken: ['Wasn’t asleep.'],
+    petted: ['…carry on.', 'Hm. Nice.', 'Tell no one.'], lowBattery: ['Needs more firewood…'], popped: ['Never again.'],
+    passed: ['Hm. Good work.', 'Solid. I checked.'], failed: ['Seen worse.', 'Measure twice.'],
+  },
+  reactions: {
+    audio:  { say: 'Now that’s a tune!', act: 'dance', secs: 5, fx: 'phones' },
+    image:  { say: 'Put it on the wall.', act: 'happy', secs: 4 },
+    code:   { say: 'Who wrote this? …Oh.', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Too many words.', act: 'yawn', secs: 2, next: 'sleep' },
+    zip:    { say: 'Packed too much…', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'I’ll check the sums.', act: 'chew', secs: 4, fx: 'specs', shower: '1234567890+=%' },
+    video:  { say: 'Tiny people in there!', act: 'wide', secs: 4 },
+    app:    { say: 'Not in my house.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'Needs sweeping.', act: 'look', secs: 2.5 },
+    odd:    { say: 'Not porridge, then.', act: 'yuck', secs: 2 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, f = s.dir * 3;
+    const k = Kit.colors(s, { hat: '#c93f37', hatDark: '#96282a', coat: '#476a8c', coatDark: '#2f4a66', beard: '#f5efe6', skin: '#f0bd98' });
+    Kit.legs(c, s, '#4a3327', 9);
+    if (m.sit) c.translate(0, 3);
+
+    // coat and belt
+    const g = c.createLinearGradient(-20, -40, 20, 0); g.addColorStop(0, k.coat); g.addColorStop(1, k.coatDark);
+    c.fillStyle = g; c.beginPath(); c.moveTo(-24, -7); c.bezierCurveTo(-27, -24, -20, -42, 0, -42);
+    c.bezierCurveTo(20, -42, 27, -24, 24, -7); c.quadraticCurveTo(0, 0, -24, -7); c.fill();
+    c.fillStyle = '#4a3327'; c.fillRect(-24, -13, 48, 4.5);
+    Kit.arms(c, s, 22, -28, () => { c.fillStyle = k.coat; e(c, 0, 6, 5.5, 9); c.fillStyle = k.hat; e(c, 0, 15, 5, 5); });
+
+    // face, then a beard that swings a little
+    c.fillStyle = k.skin; e(c, f, -37, 21, 13);
+    const b = f - s.sway * .4 + Math.sin(s.t * 2) * .8;
+    c.fillStyle = k.beard; c.beginPath(); c.moveTo(f - 21, -37); c.bezierCurveTo(f - 24, -20, b - 12, -8, b, -5);
+    c.bezierCurveTo(b + 12, -8, f + 24, -20, f + 21, -37); c.quadraticCurveTo(f + 10, -28, f, -29); c.quadraticCurveTo(f - 10, -28, f - 21, -37); c.fill();
+    Kit.mouth(c, s, { x: f, y: -19, ink: '#6b5648' });
+    Kit.eyes(c, s, { x: f, y: -38, gap: 9, size: .78, lid: k.skin, ink: '#33261f' });
+    Kit.cheeks(c, s, f, -31, 17);
+    c.fillStyle = '#e39a78'; e(c, f * 1.6, -30, 6.5, 5.5);
+    c.fillStyle = '#fff6'; e(c, f * 1.6 - 2, -32, 2, 1.5);
+
+    // hat, with a tip that flops
+    const y = s.sway * 1.2 + (s.act === 'walk' ? -s.dir * 6 : 0) + Math.sin(s.t * 1.8) * 2 + (m.sleep ? 12 : 0), top = m.sleep ? -78 : -89;
+    c.fillStyle = k.hat; c.beginPath(); c.moveTo(-24, -45); c.bezierCurveTo(-18, -62, -7 + y * .4, -74, y, top);
+    c.bezierCurveTo(7 + y * .6, -74, 20, -60, 24, -45); c.quadraticCurveTo(0, -54, -24, -45); c.fill();
+    c.fillStyle = k.hatDark; c.globalAlpha = .55; c.beginPath(); c.moveTo(y, top); c.bezierCurveTo(7 + y * .6, -74, 20, -60, 24, -45);
+    c.quadraticCurveTo(15, -50, 8, -50.5); c.bezierCurveTo(9, -64, 5 + y * .5, -76, y, top); c.fill(); c.globalAlpha = 1;
+    c.strokeStyle = k.beard; c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.moveTo(-23, -45.5); c.quadraticCurveTo(0, -54, 23, -45.5); c.stroke();
+    Kit.props(c, s, { x: f, eyeY: -38, gap: 9, size: .85, headY: -38, head: 27 });
+  },
+};
+window.Characters.nisse = nisse;
+}
+
+</script>
+<script>
+// A tiny planet with a ring, and a moon that circles it.
+{
+const orbit = {
+  name: 'Orbit',
+  loves: ['rocket', 'window'], ignores: ['duck'],   // things in the playroom
+  smoke: '#4f6bd0', puff: '#c9d4ff',
+
+  lines: {
+    hello: ['Contact!'], back: ['Signal reacquired.'],
+    poke: ['Impact detected.', 'Wobbling…', 'Beep?', 'New crater.'], woken: ['Systems on!'],
+    petted: ['Warm front.', 'Stable orbit.', 'More sunlight, please.'], lowBattery: ['Solar panels dim…'], popped: ['Small bang.'],
+    passed: ['We have liftoff!', 'Orbit achieved.'], failed: ['Launch scrubbed.', 'Recalculating…'],
+  },
+  reactions: {
+    audio:  { say: 'Music of the spheres!', act: 'dance', secs: 5, fx: 'phones' },
+    image:  { say: 'Is that a nebula?', act: 'happy', secs: 5, fx: 'tint' },
+    code:   { say: 'Uploading to probe.', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Light years of text…', act: 'yawn', secs: 2, next: 'sleep' },
+    zip:    { say: 'Gravity rising…', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Plotting a course.', act: 'chew', secs: 3.5, shower: '0123456789°.' },
+    video:  { say: 'Receiving footage.', act: 'wide', secs: 4 },
+    app:    { say: 'Docking refused.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'Mostly empty space.', act: 'wide', secs: 2.5 },
+    odd:    { say: 'Unidentified object.', act: 'look', secs: 2.5 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, f = s.dir * 4;
+    const k = Kit.colors(s, { main: '#5b7be0', dark: '#33479c', lite: '#a8bcff', ring: '#f2c14e', moon: '#e6e2d8' });
+    Kit.legs(c, s, k.dark);
+    if (m.sit) c.translate(0, 3);
+    const cy = -35, tilt = -.22 - s.sway * .02 + Math.sin(s.t * 1.7) * .05, q = s.t * (m.sleep ? .5 : s.act === 'dance' ? 5 : 1.3) - 1;
+    const moon = () => {
+      c.save(); c.translate(0, cy); c.rotate(-.75); c.fillStyle = k.moon; const x = Math.cos(q) * 41, y = Math.sin(q) * 13, r = 5.5 + Math.sin(q);
+      e(c, x, y, r, r); c.fillStyle = '#0002'; e(c, x + 1.5, y + 1, 1.6, 1.6); c.restore();
+    };
+    const ring = (from, to) => { c.save(); c.translate(0, cy + 7); c.rotate(tilt); c.strokeStyle = k.ring; c.lineWidth = 5; c.lineCap = 'butt';
+      c.beginPath(); c.ellipse(0, 0, 38, 10, 0, from, to); c.stroke(); c.restore(); };
+
+    if (Math.sin(q) < 0) moon();
+    ring(Math.PI, Math.PI * 2);
+    Kit.arms(c, s, 24, -26, () => { c.fillStyle = k.main; e(c, 0, 8, 4.5, 9); });
+    c.save(); c.beginPath(); c.arc(0, cy, 28, 0, 7); c.clip();
+    c.fillStyle = k.main; c.fillRect(-30, -66, 60, 62);
+    c.fillStyle = k.dark; c.globalAlpha = .45; c.beginPath(); c.arc(0, cy, 40, 0, 7); c.arc(-9, cy - 9, 31, 7, 0, true); c.fill('evenodd');
+    c.fillStyle = k.lite; c.globalAlpha = .5; e(c, -12, -55, 8, 4, -.5); e(c, 15, -52, 4, 2.5, .5); e(c, -22, -40, 2.5, 3.5);
+    c.restore();
+    ring(0, Math.PI);
+    Kit.eyes(c, s, { x: f, y: -43, lid: k.main, ink: '#1a2350' });
+    Kit.cheeks(c, s, f * .6, -35, 19);
+    Kit.mouth(c, s, { x: f, y: -32, ink: '#1a2350' });
+    Kit.props(c, s, { x: f, eyeY: -43, headY: -40, head: 30 });
+    if (Math.sin(q) >= 0) moon();
+  },
+};
+window.Characters.orbit = orbit;
+}
+
+</script>
+<script>
+// A baby dragon with small wings and a flame on its tail.
+{
+const ember = {
+  name: 'Ember',
+  loves: ['ball', 'trampoline'], ignores: ['books'],   // things in the playroom
+  smoke: '#ee7a35', puff: '#ffd08a',
+
+  lines: {
+    hello: ['Rawr! …Hi.'], back: ['You came back!'],
+    poke: ['Rawr!', 'Hehe!', 'Again!', 'I bite. Maybe.'], woken: ['Huh? Fire?'],
+    petted: ['Prrrr…', 'Behind the horns!', 'Hehehe.'], lowBattery: ['Flame’s going out…'], popped: ['*hic*'],
+    passed: ['RAWR! It worked!', 'Victory flame!'], failed: ['Aw. Try again?', 'I didn’t burn it!'],
+  },
+  reactions: {
+    audio:  { say: 'Stomp stomp stomp!', act: 'dance', secs: 5, fx: 'phones' },
+    image:  { say: 'Ooh, shiny!', act: 'happy', secs: 5, fx: 'tint' },
+    code:   { say: 'Spicy brackets!', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Story time? Zzz…', act: 'yawn', secs: 2, next: 'sleep' },
+    zip:    { say: 'Too… many… snacks…', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Counting my hoard!', act: 'happy', secs: 4, shower: '$1234567890' },
+    video:  { say: 'Is there a dragon in it?', act: 'wide', secs: 4 },
+    app:    { say: 'Blegh! Too chewy.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'A cave!', act: 'wide', secs: 2.5 },
+    odd:    { say: 'Can I burn it?', act: 'look', secs: 2.5 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, f = s.dir * 4, d = s.dir || 1, t = s.t;
+    const k = Kit.colors(s, { main: '#e9743a', dark: '#b8452a', belly: '#ffdf9f', horn: '#f7ecd2', wing: '#f6a04a' });
+
+    // tail behind, flame at the tip
+    const w = Math.sin(t * (m.joy ? 9 : 2.4)) * 4 - s.sway * .3, tx = -d * 37, ty = -24 + w;
+    c.strokeStyle = k.dark; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.moveTo(-d * 12, -9); c.quadraticCurveTo(-d * 38, -2, tx, ty + 4); c.stroke();
+    const fl = (s.low ? .5 : 1) * (m.sleep ? .6 : 1) * (1 + Math.sin(t * 13) * .12);
+    for (const [r, col] of [[1, '#ffb02e'], [.55, '#fff0b0']]) {
+      c.fillStyle = col; c.beginPath(); c.moveTo(tx, ty - 19 * fl * r); c.bezierCurveTo(tx + 10 * r, ty - 6, tx + 7 * r, ty + 4, tx, ty + 4);
+      c.bezierCurveTo(tx - 7 * r, ty + 4, tx - 10 * r, ty - 6, tx, ty - 19 * fl * r); c.fill();
+    }
+
+    // wings: folded, or flapping in the air
+    const flap = s.air ? Math.sin(t * 26) * .6 - .3 : m.joy ? Math.sin(t * 12) * .25 - .1 : .35;
+    for (const i of [-1, 1]) {
+      c.save(); c.translate(i * 17, -34); c.scale(i, 1); c.rotate(flap); c.fillStyle = k.wing;
+      c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(10, -20, 25, -17); c.quadraticCurveTo(20, -9, 22, -3); c.quadraticCurveTo(14, -4, 12, 3); c.quadraticCurveTo(6, 1, 0, 6); c.fill(); c.restore();
+    }
+    Kit.legs(c, s, k.dark, 11);
+    if (m.sit) c.translate(0, 3);
+
+    // horns, body, belly
+    c.fillStyle = k.horn;
+    for (const i of [-1, 1]) { c.beginPath(); c.moveTo(i * 7, -57); c.quadraticCurveTo(i * 11, -72, i * 21, -75); c.quadraticCurveTo(i * 22, -62, i * 18, -51); c.fill(); }
+    const g = c.createLinearGradient(-20, -60, 20, 0); g.addColorStop(0, k.main); g.addColorStop(1, k.dark);
+    c.fillStyle = g; c.beginPath(); c.moveTo(-20, -5); c.bezierCurveTo(-27, -16, -20, -25, -25, -34); c.bezierCurveTo(-31, -52, -16, -62, 0, -62);
+    c.bezierCurveTo(16, -62, 31, -52, 25, -34); c.bezierCurveTo(20, -25, 27, -16, 20, -5); c.quadraticCurveTo(0, 1, -20, -5); c.fill();
+    c.fillStyle = k.belly; e(c, f * .6, -12, 13, 9.5);
+    c.strokeStyle = k.wing; c.lineWidth = 1.6; for (const y of [-15, -10]) { c.beginPath(); c.moveTo(f * .6 - 8, y); c.quadraticCurveTo(f * .6, y + 2, f * .6 + 8, y); c.stroke(); }
+    c.fillStyle = k.dark; c.beginPath(); c.moveTo(-5, -61); c.lineTo(0, -70); c.lineTo(5, -61); c.fill();
+    Kit.arms(c, s, 21, -23, () => { c.fillStyle = k.main; e(c, 0, 6, 4.5, 8); });
+
+    // muzzle and face
+    Kit.eyes(c, s, { x: f, y: -45, gap: 11, lid: k.main, ink: '#43180f' });
+    c.fillStyle = k.belly; e(c, f * 1.4, -31, 13, 8);
+    c.fillStyle = k.dark; e(c, f * 1.4 - 4, -35, 1.5, 1.2); e(c, f * 1.4 + 4, -35, 1.5, 1.2);
+    Kit.cheeks(c, s, f * .6, -35, 21);
+    Kit.mouth(c, s, { x: f * 1.4, y: -28, ink: '#43180f' });
+    Kit.props(c, s, { x: f, eyeY: -45, gap: 11, headY: -43, head: 30 });
+  },
+};
+window.Characters.ember = ember;
+}
+
+</script>
+<script>
+// Checks characters that were written by AI, and fills in anything small that is missing.
+{
+const base = window.Characters.genie;
+const ACTS = 'idle look sit sleep happy dance chew yawn wide yuck'.split(' '), FX = ['phones', 'specs', 'tint', 'puff'];
+// What there is to do in the playroom, for a character's loves and ignores.
+const THINGS = 'ball duck rocket bubbles trampoline chest books window bed lamp carrying'.split(' ');
+const HEX = /^#[0-9a-f]{6}$/i, clean = (v, n) => typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null;
+
+const Custom = {
+  // Returns a character the engine can use, or throws if there is nothing to draw.
+  tidy(raw) {
+    if (!raw || typeof raw !== 'object') throw new Error('The code block is not an object expression.');
+    if (typeof raw.draw !== 'function') throw new Error('draw(c, s) is missing.');
+    const lines = {}, reactions = {};
+    for (const k in base.lines) {
+      const list = [].concat(raw.lines?.[k] ?? []).map(t => clean(t, 44)).filter(Boolean);
+      lines[k] = list.length ? list : base.lines[k];
+    }
+    for (const k in base.reactions) {
+      const r = raw.reactions?.[k], b = base.reactions[k];
+      reactions[k] = !r || typeof r !== 'object' ? b : {
+        say: clean(r.say, 44) || b.say, act: ACTS.includes(r.act) ? r.act : b.act, secs: Math.min(6, Math.max(1, +r.secs || b.secs)),
+        fx: FX.includes(r.fx) ? r.fx : undefined, next: r.next === 'sleep' ? 'sleep' : undefined, shower: clean(r.shower, 40), spit: r.spit === true };
+    }
+    const pickThings = list => [...new Set([].concat(list ?? []))].filter(t => THINGS.includes(t)).slice(0, 3), loves = pickThings(raw.loves);
+    let broken = false;
+    return { loves, ignores: pickThings(raw.ignores).filter(t => !loves.includes(t)), name: clean(raw.name, 20) || 'New friend', smoke: HEX.test(raw.smoke) ? raw.smoke : base.smoke, puff: HEX.test(raw.puff) ? raw.puff : base.puff, lines, reactions, raw,
+      draw(c, s) {   // one bad frame must never stop the pet
+        if (!broken) try { raw.draw(c, s); return; } catch { broken = true; }
+        base.draw(c, s);
+      } };
+  },
+
+  // For showing people: "Loves bubbles and books. Not bothered about the duck."
+  tastes(ch) {
+    const say = list => list.map(t => ['bubbles', 'books', 'carrying'].includes(t) ? (t === 'carrying' ? 'carrying things' : t) : 'the ' + t).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    return [ch.loves.length && `Loves ${say(ch.loves)}.`, ch.ignores.length && `Not bothered about ${say(ch.ignores)}.`].filter(Boolean).join(' ');
+  },
+
+  pose: o => ({ act: 'idle', air: false, t: 1.3, dir: 1, walk: 0, sway: 0, lookX: .4, lookY: 0, near: false, low: false, blink: false, fx: null, ...o }),
+
+  // Draws every pose off screen and returns a list of problems, written so the AI can fix them.
+  check(ch) {
+    const k = document.createElement('canvas'); k.width = k.height = 300;
+    const c = k.getContext('2d', { willReadFrequently: true }), problems = [];
+    let depth = 0; const save = c.save.bind(c), restore = c.restore.bind(c);
+    c.save = () => { depth++; save(); }; c.restore = () => { depth--; restore(); };
+    const poses = [...'idle look walk sit sleep happy cheer dance eat chew yawn wide surf dizzy yuck sad'.split(' ').map(act => ({ act })),
+      { dir: -1 }, { dir: 0, t: 0 }, { air: true, sway: 14 }, { near: true }, { low: true }, { blink: true }, ...FX.map(fx => ({ fx }))];
+    const start = performance.now();
+    for (const o of poses) {
+      depth = 0; save(); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 300, 300); c.translate(150, 200);
+      try { ch.raw.draw(c, Custom.pose(o)); }
+      catch (e) { problems.push(`draw() threw "${e.message}" for the pose ${JSON.stringify(o)}.`); break; }
+      if (depth !== 0) { problems.push(`c.save() and c.restore() are not balanced for the pose ${JSON.stringify(o)}.`); break; }
+      restore();
+      if (o.act === 'idle') {
+        const d = c.getImageData(0, 0, 300, 300).data; let l = 300, r = 0, t = 300, b = 0;
+        for (let i = 3, n = 0; i < d.length; i += 4, n++) if (d[i] > 40) { const x = n % 300, y = n / 300 | 0; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); }
+        const w = r - l, h = b - t, feet = b - 200;
+        if (w < 0) problems.push('Nothing was drawn.');
+        else {
+          if (w < 36 || w > 112) problems.push(`It is ${w} units wide. Aim for 55 to 75, and never over 96.`);
+          if (h < 44 || h > 112) problems.push(`It is ${h} units tall. Aim for 60 to 88.`);
+          if (feet < -8 || feet > 16) problems.push(`Its lowest point is at y = ${feet}. The feet should rest at y = 0.`);
+          if (Math.abs((l + r) / 2 - 150) > 16) problems.push('It is not centred on x = 0.');
+        }
+      }
+    }
+    if (performance.now() - start > 600) problems.push('draw() is far too slow. Use fewer shapes.');
+    return problems;
+  },
+};
+window.Custom = Custom;
+}
+
+</script>
+<script>
+Characters['herman'] = Custom.tidy((function(Kit,window,document,webkit,globalThis,self,top,parent,location,fetch,XMLHttpRequest,WebSocket,localStorage){'use strict';return (
+({
+  name: 'Herman',
+  smoke: '#4f9c58',
+  puff: '#cfe8c2',
+
+  lines: {
+    hello: ['Hey. Nice and warm here.', 'Oh, hey. No rush.'],
+    back: ['Hey, welcome back.', 'Saved you a sunny spot.', 'Still here. Still warm.'],
+    poke: ['Easy, easy.', 'Whoa. Gentle.', 'Felt that. Slowly now.', 'Mm. Still chill.'],
+    woken: ['Was just basking.', 'Mm. Five more degrees.'],
+    petted: ['Yeah. That works.', 'Good vibes.', 'Right there. Nice.'],
+    lowBattery: ['Getting cold-blooded here...', 'Need a sunbeam soon.'],
+    popped: ['Well. That happened.', 'Back to the branch.'],
+    passed: ['Nice. Go sit in the sun.', 'Smooth. Told you, no rush.', 'Green. My favourite colour.'],
+    failed: ['Eh. Shed it, try again.', 'Happens. Warm up, go again.', 'No stress. One more pass.'],
+  },
+
+  reactions: {
+    audio:  { say: 'Oh, this has a groove.', act: 'dance', secs: 5, fx: 'phones' },
+    image:  { say: 'Looks like a good tree.', act: 'happy', secs: 4 },
+    code:   { say: 'Lot of brackets. Breathe.', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Long read. Short nap.', act: 'yawn', secs: 3, next: 'sleep' },
+    zip:    { say: 'Too tight, man...', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Numbers. Slowly.', act: 'chew', secs: 4, fx: 'specs', shower: '0123456789%' },
+    video:  { say: 'Nice. Lean back for this.', act: 'sit', secs: 4 },
+    app:    { say: 'Not my kind of leaf.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'Lots of branches in here.', act: 'look', secs: 3 },
+    odd:    { say: 'Not a leaf. Not a bug.', act: 'yuck', secs: 2 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, d = s.dir, f = d * 3.5, td = d ? -d : 1;
+    const k = Kit.colors(s, { skin: '#62b04f', dark: '#3b7a3a', belly: '#d3e49a', crest: '#eba23a', lap: '#e2763f' });
+
+    // tail, curling up behind
+    const sw = Math.max(-6, Math.min(6, s.sway * 1.5 + Math.sin(s.t * 1.6) * 2));
+    c.save();
+    if (m.sit) c.translate(0, 3);
+    c.strokeStyle = k.dark; c.lineCap = 'round'; c.lineWidth = 9;
+    c.beginPath(); c.moveTo(td * 10, -12); c.quadraticCurveTo(td * 36, -2, td * 40, -14); c.stroke();
+    c.lineWidth = 5;
+    c.beginPath(); c.moveTo(td * 40, -14); c.quadraticCurveTo(td * 45, -26, td * 38 + sw, -32); c.stroke();
+    c.restore();
+
+    Kit.legs(c, s, k.dark, 10);
+
+    c.save();
+    if (m.sit) c.translate(0, 3);
+
+    // body
+    const g = c.createLinearGradient(-18, -44, 18, -4);
+    g.addColorStop(0, k.skin); g.addColorStop(1, k.dark);
+    c.fillStyle = g; e(c, 0, -22, 19, 19);
+    c.fillStyle = k.belly; e(c, f * 0.5, -19, 11, 13);
+
+    Kit.arms(c, s, 17, -30, () => {
+      c.fillStyle = k.skin; e(c, 0, 6, 4.5, 8);
+      c.fillStyle = k.dark; e(c, 0, 14, 4.5, 3.5);
+    });
+
+    // dewlap, wobbling under the chin
+    const wob = Math.sin(s.t * 3) * 1.5 + (m.joy ? Math.sin(s.t * 9) * 2 : 0), lx = f + d * 2;
+    c.fillStyle = k.lap; c.beginPath();
+    c.moveTo(lx - 8, -38);
+    c.quadraticCurveTo(lx - 6, -26 + wob, lx + 1, -27 + wob);
+    c.quadraticCurveTo(lx + 8, -29, lx + 8, -38);
+    c.fill();
+
+    // crest spikes along the head, flattening when asleep
+    c.fillStyle = k.crest;
+    for (let i = 0; i < 6; i++) {
+      const x = f - 15 + i * 5.6, q = (x - f) / 23, top = -53 - 17 * Math.sqrt(Math.max(0, 1 - q * q));
+      const h = (m.sleep ? 3 : 9) - Math.abs(i - 2.5) * 0.9;
+      const lean = -s.sway * 0.8 + Math.sin(s.t * 2 + i) * 0.6;
+      c.beginPath(); c.moveTo(x - 3, top + 4); c.lineTo(x + lean, top - h); c.lineTo(x + 3, top + 4); c.fill();
+    }
+
+    // head and snout
+    c.fillStyle = k.skin; e(c, f, -53, 23, 17); e(c, f + d * 7, -47, 18, 12);
+    c.fillStyle = k.dark; c.globalAlpha = 0.35; e(c, f - d * 6, -63, 14, 5); c.globalAlpha = 1;
+    if (d) { c.fillStyle = k.dark; e(c, f + d * 18, -51, 1.4, 1.1); }
+
+    Kit.cheeks(c, s, f, -45, 18);
+    Kit.eyes(c, s, { x: f, y: -55, gap: 10, size: 0.85, lid: k.skin, ink: '#1d2b18' });
+    Kit.mouth(c, s, { x: f + d * 3, y: -41, ink: '#1d2b18' });
+    Kit.props(c, s, { x: f, eyeY: -55, gap: 10, size: 0.9, headY: -54, head: 25 });
+    c.restore();
+  },
+})
+);})(Kit));
+Characters['grumblehum'] = Custom.tidy((function(Kit,window,document,webkit,globalThis,self,top,parent,location,fetch,XMLHttpRequest,WebSocket,localStorage){'use strict';return (
+({
+  name: 'Grumblehum',
+  smoke: '#5e7d4a',
+  puff: '#c9d9b4',
+
+  lines: {
+    hello: ['Mm. Hello there.', 'Oh. You. Good.'],
+    back: ['There you are. I hummed a bit.', 'Kept the rhythm going.'],
+    poke: ['Mmf. Still here.', 'Easy. I’m mostly moss.', 'That tickles the lichen.', 'Hm?'],
+    woken: ['Was only resting my eyes.', 'Mm. Five more songs.'],
+    petted: ['Mmm. Like warm rain.', 'That’s the good moss.', 'Slow and steady. Nice.'],
+    lowBattery: ['Getting very… very… mm.', 'Need a long sit in the sun.'],
+    popped: ['Well. That was loud.', 'Moss everywhere now.'],
+  },
+
+  reactions: {
+    audio:  { say: 'Oh, now this. Turn it up.', act: 'dance', secs: 5, fx: 'phones', shower: '♪♫♪' },
+    image:  { say: 'Pretty. Like a still pond.', act: 'happy', secs: 3 },
+    code:   { say: 'Too many brackets. Mm.', act: 'chew', secs: 3, fx: 'specs' },
+    doc:    { say: 'Long. Lovely for napping.', act: 'yawn', secs: 3, next: 'sleep' },
+    zip:    { say: 'Mm? Mmmf, that’s a lot…', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Numbers. Not my kind of beat.', act: 'yawn', secs: 3, fx: 'specs' },
+    video:  { say: 'Is there a soundtrack?', act: 'wide', secs: 4 },
+    app:    { say: 'Too fast for me.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'A little burrow. Cosy.', act: 'sit', secs: 3 },
+    odd:    { say: 'Hm. Doesn’t hum.', act: 'look', secs: 2.5 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, f = s.dir * 3.5;
+    const k = Kit.colors(s, { skin: '#8a9a7b', dark: '#5d6b52', belly: '#b5bf9d', moss: '#4f7a34', mossLit: '#79a548', nose: '#9c8a78', sprout: '#a6c95a', foot: '#5a5248' });
+    Kit.legs(c, s, k.foot, 12);
+    if (m.sit) c.translate(0, 3);
+    const br = Math.sin(s.t * 1.6) * 0.8;
+
+    // floppy ears, behind the body
+    const droop = m.sleep ? 8 : 0, ew = Math.sin(s.t * 2.2) * 1.5;
+    c.fillStyle = k.dark;
+    for (const i of [-1, 1]) {
+      c.beginPath(); c.moveTo(i * 22, -46);
+      c.quadraticCurveTo(i * 38, -50 + droop, i * 44, -58 + droop * 2 + ew * i);
+      c.quadraticCurveTo(i * 36, -40, i * 24, -36); c.fill();
+    }
+
+    // boulder body
+    const g = c.createLinearGradient(-28, -60, 28, 0); g.addColorStop(0, k.skin); g.addColorStop(1, k.dark);
+    c.fillStyle = g; c.beginPath(); c.moveTo(-30, -6);
+    c.bezierCurveTo(-34, -30, -28, -60 - br, 0, -60 - br);
+    c.bezierCurveTo(28, -60 - br, 34, -30, 30, -6);
+    c.quadraticCurveTo(0, 2, -30, -6); c.fill();
+    c.fillStyle = k.belly; c.globalAlpha = 0.6; e(c, f * 0.5, -15, 17, 10); c.globalAlpha = 1;
+
+    // long dangling arms
+    Kit.arms(c, s, 27, -32, () => {
+      c.fillStyle = k.skin; e(c, 0, 9, 6, 12);
+      c.fillStyle = k.dark; e(c, 0, 20, 6.5, 5.5);
+      c.fillStyle = k.moss; e(c, 0, -1, 5, 3);
+    });
+
+    // mossy cap with a scalloped edge
+    c.fillStyle = k.moss; c.beginPath(); c.moveTo(-28, -46);
+    c.bezierCurveTo(-30, -62, -14, -68 - br, 0, -68 - br);
+    c.bezierCurveTo(14, -68 - br, 30, -62, 28, -46);
+    for (let j = 0; j < 7; j++) { const x0 = 28 - j * 8; c.quadraticCurveTo(x0 - 4, -54, x0 - 8, -47); }
+    c.fill();
+    c.fillStyle = k.mossLit; e(c, -12, -60, 6, 3); e(c, 8, -63, 5, 2.5); e(c, 20, -55, 4, 2); e(c, -22, -52, 3, 2);
+
+    // sprout that sways, and wilts when asleep
+    const tx = m.sleep ? 15 : 4 + s.sway * 1.5 + Math.sin(s.t * 1.8) * 2, ty = m.sleep ? -71 : -84;
+    c.strokeStyle = k.sprout; c.lineWidth = 2.5; c.lineCap = 'round'; c.beginPath();
+    c.moveTo(3, -66); c.quadraticCurveTo(3, -76, tx, ty); c.stroke();
+    c.fillStyle = k.sprout; e(c, tx - 4, ty + 1, 5, 2.4, -0.5); e(c, tx + 4, ty + 1, 5, 2.4, 0.5);
+
+    // face
+    Kit.eyes(c, s, { x: f, y: -42, gap: 10, size: 0.85, lid: k.skin, ink: '#2a2a1e' });
+    if (!m.big && !m.joy && !m.shut && !m.dizzy && !s.blink && !s.low && s.act !== 'sit' && s.act !== 'yuck') {
+      c.fillStyle = k.skin;
+      for (const i of [-1, 1]) c.fillRect(f + i * 10 - 7, -50, 14, 4);
+    }
+    c.fillStyle = k.nose; e(c, f * 1.4, -30, 5.5, 4);
+    c.fillStyle = '#ffffff55'; e(c, f * 1.4 - 2, -31.5, 1.8, 1.2);
+    Kit.cheeks(c, s, f, -28, 18);
+    Kit.mouth(c, s, { x: f, y: -18, ink: '#2a2a1e', inside: '#4a2a20' });
+    Kit.props(c, s, { x: f, eyeY: -42, gap: 10, size: 0.85, headY: -44, head: 30 });
+  },
+})
+);})(Kit));
+Object.assign(Characters.herman, { loves: ['window', 'bed'], ignores: ['trampoline'] }); Object.assign(Characters.grumblehum, { loves: ['bed', 'duck'], ignores: ['rocket'] });
+</script>
+<script>
+// The pet's behaviour: movement, physics, moods and file reactions.
+// Swift calls the functions on window.Pet; this file answers through tell().
+// All coordinates are points from the top left of the main screen, the same as macOS window bounds.
+// Screens above or to the left of it have negative ones.
+{
+const $ = s => document.querySelector(s), cv = $('#cv'), c = cv.getContext('2d'), say = $('#say');
+// The playroom has no Swift around it, so it listens by setting window.PetHost.
+const tell = (type, value) => window.PetHost ? window.PetHost({ type, value }) : window.webkit?.messageHandlers?.pet?.postMessage({ type, value });
+const R = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t;
+const pick = list => list[R() * list.length | 0], now = () => performance.now() / 1000;
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+const G = 1900, CHILL = 0, BOUNCE = 2;
+const S = { energy: 1, size: 1.1 };
+let who = window.Characters.genie, whoId = 'genie';
+// The Mac around the pet, sent over by Swift. windows are front to back: {id,x,y,w,h}
+// screens are the ones it may use: {id,x,y,w,h,menu,dock}, where menu is the menu bar's height
+const World = { screens: [{ id: 0, x: 0, y: 0, w: innerWidth, h: innerHeight, menu: 34, dock: null }], bottle: { screen: 0, x: innerWidth - 200 }, windows: [] };
+const M = { x: 0, y: 0, t: 0, btn: false };
+const P = { mode: 'home', x: 300, y: 300, vx: 0, vy: 0, dir: 1, on: null, last: null, act: 'idle', t: 0, e: 0, rot: 0, vr: 0,
+  lean: 0, sq: 0, vs: 0, walk: 0, goal: 0, blink: 2, fx: null, fxT: 0, puff: 0, love: 0, to: null, landed: null, next: null, meal: null, shower: null, hard: false,
+  free: false, dest: null, leap: null };   // free: on its way to a chosen spot, so walls don't apply. leap: hop there after this walk
+let parts = [], low = false, near = false, grab = null, wants = false, sayT = 0;
+
+/* ---------- screens ---------- */
+const screenAt = (x, y) => World.screens.find(s => x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h);
+const nearest = (x, y) => {
+  const far = s => Math.hypot(x - clamp(x, s.x, s.x + s.w), y - clamp(y, s.y, s.y + s.h));
+  return World.screens.reduce((a, b) => far(b) < far(a) ? b : a);
+};
+const on = (x, y) => screenAt(x, y) || nearest(x, y);
+const here = () => on(P.x, P.y - 32 * S.size);
+const cellar = () => World.screens.find(s => s.id === World.bottle.screen) || World.screens[0];   // where the bottle is
+const wanted = () => P.mode === 'pour' || P.mode === 'sip' ? cellar() : P.mode === 'held' ? on(M.x, M.y) : here();
+// macOS shows a window on one screen at a time, so Swift moves ours to whichever screen the pet is on.
+// Until it has, nothing is drawn, or the pet would flash up in the wrong place.
+let shown = null, asked = null;
+const checkScreen = () => {
+  const id = wanted().id;
+  if (id !== shown && id !== asked) { asked = id; tell('screen', id); }
+  document.body.style.visibility = id === shown ? '' : 'hidden';
+};
+
+// The canvas is a small tile that follows the pet, because redrawing the whole screen every frame
+// wastes battery. It only grows to full size for the trip in and out of the bottle.
+const view = { x: 0, y: 0, w: 0, h: 0, d: 0 };
+const frameView = () => {
+  const full = P.mode === 'pour' || P.mode === 'sip', d = Math.min(devicePixelRatio || 1, 2);
+  const sc = wanted(), w = full ? sc.w : Math.round(Math.max(540, 340 * S.size)), h = full ? sc.h : Math.round(Math.max(420, 300 * S.size));
+  if (w !== view.w || h !== view.h || d !== view.d) {
+    Object.assign(view, { w, h, d }); cv.width = w * d; cv.height = h * d; cv.style.width = w + 'px'; cv.style.height = h + 'px';
+  }
+  view.x = full ? sc.x : Math.round(P.x - w / 2); view.y = full ? sc.y : Math.round(P.y - h * .76);
+  cv.style.transform = `translate3d(${view.x - sc.x}px,${view.y - sc.y}px,0)`;
+  c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h); c.translate(-view.x, -view.y);
+};
+
+/* ---------- small helpers ---------- */
+const talk = (text, secs = 2.2, always = false) => { if (S.energy === CHILL && text.length > 12 && !always) return; say.textContent = text; say.classList.add('on'); sayT = secs; };
+const hush = () => { say.classList.remove('on'); sayT = 0; };
+const act = (a, secs) => { P.act = a; P.t = secs; };
+// Letters and hearts are their own elements, which the system moves smoothly by itself. The canvas can
+// then stay at a low frame rate, such as while the pet sleeps.
+const float = (ch, n = 1, col = '#fff') => {
+  const s = wanted(), layer = getComputedStyle(cv).zIndex;
+  for (let i = 0; i < n; i++) {
+    const x = P.x - s.x + (R() - .5) * 44 * S.size, y = P.y - s.y - 55 * S.size, dx = (R() - .5) * 98, dy = -56 - R() * 84, e = document.createElement('div');
+    e.className = 'float'; e.textContent = ch; e.setAttribute('aria-hidden', 'true');
+    e.style.cssText = `position:fixed;left:0;top:0;z-index:${layer};pointer-events:none;font:700 20px/24px system-ui;color:${col};-webkit-text-stroke:3px #3b2230;paint-order:stroke fill`;
+    cv.after(e);
+    const at = (x, y) => `translate(${x}px,${y}px) translate(-50%,-80%)`;
+    e.animate([{ transform: at(x, y), opacity: 1 }, { transform: at(x + dx * .286, y + dy * .286), opacity: 1, offset: .286 }, { transform: at(x + dx, y + dy), opacity: 0 }], { duration: 1400, fill: 'forwards' }).onfinish = () => e.remove();
+  }
+};
+const clouds = n => { for (let i = 0; i < n; i++) parts.push({ x: P.x, y: P.y - 28 * S.size, vx: (R() - .5) * 260, vy: (R() - .5) * 200, l: .7, r: 4 + R() * 8, col: who.puff }); };
+const middle = () => ({ x: P.x, y: P.y - 32 * S.size });
+const out = () => P.mode === 'ground' || P.mode === 'air';
+
+/* ---------- things to stand on: 'floor:1' or 'dock:1' for screen 1, or a window id ---------- */
+const rect = s => {
+  if (typeof s === 'string') {
+    const [kind, id] = s.split(':'), sc = World.screens.find(o => o.id === +id);
+    if (!sc) return;
+    if (kind === 'floor') return { left: sc.x, right: sc.x + sc.w, top: sc.y + sc.h - 2 };
+    return sc.dock ? { left: sc.dock.x, right: sc.dock.x + sc.dock.w, top: sc.dock.y } : undefined;
+  }
+  const w = World.windows.find(w => w.id === s);
+  return w && { left: w.x, right: w.x + w.w, top: w.y };
+};
+const surfaces = (screens = World.screens) => [...screens.flatMap(s => s.dock ? ['floor:' + s.id, 'dock:' + s.id] : ['floor:' + s.id]), ...World.windows.map(w => w.id)];
+// Can it stand on s at x? Not if the edge is off screen, up against the menu bar, or behind another window.
+const solid = (s, x) => {
+  const r = rect(s);
+  if (!r || x < r.left + 4 || x > r.right - 4) return false;
+  if (typeof s === 'string') return true;
+  const sc = screenAt(x, r.top);
+  if (!sc || r.top > sc.y + sc.h - 20 || r.top < sc.y + sc.menu + 72 * S.size) return false;
+  for (const o of World.windows) {
+    if (o.id === s) return true;
+    if (x > o.x && x < o.x + o.w && r.top > o.y + 2 && r.top < o.y + o.h) return false;
+  }
+  return true;
+};
+const stand = s => { P.mode = 'ground'; P.on = s; P.last = rect(s); P.y = P.last.top; P.vx = P.vy = P.rot = P.vr = 0; P.free = false; };
+const fall = (vx, vy) => { P.mode = 'air'; P.on = null; P.vx = vx; P.vy = vy; P.free = false; };
+const hop = (s, x) => {
+  const top = rect(s).top, rise = Math.max(0, P.y - top) + 46 + Math.min(140, Math.abs(x - P.x) * .12), vy = -Math.sqrt(2 * G * rise), down = Math.sqrt(2 * (top - (P.y - rise)) / G);
+  P.dir = x > P.x ? 1 : -1; fall((x - P.x) / (-vy / G + down), vy); P.sq = -.25; P.free = true; P.dest = s;
+};
+
+/* ---------- bottle ---------- */
+const besideBottle = () => {
+  const s = cellar();
+  return { x: clamp(World.bottle.x - Math.min(s.w * .25, 330), s.x + 50, s.x + s.w - 60), y: s.y + Math.min(s.h * .4, 340) };
+};
+const comeOut = line => {
+  if (P.mode !== 'home') return;
+  P.to = besideBottle();
+  P.mode = 'pour'; P.e = 0; P.dir = -1; P.act = 'idle';
+  P.landed = () => talk(pick(who.lines[line] || who.lines.hello));
+  wake();
+};
+const goHome = () => {
+  if (!out() && P.mode !== 'held') return;
+  // From another screen it vanishes in a puff of smoke first, since it can't be drawn on two at once.
+  const away = wanted() !== cellar();
+  if (away) clouds(26);
+  P.to = { x: P.x, y: P.y }; P.mode = away ? 'poof' : 'sip'; P.e = 1; P.fx = P.next = P.shower = null; P.act = 'idle'; grab = null; near = false; hush();
+};
+const path = u => {
+  const q = P.to, a = 1 - u, mx = World.bottle.x, my = World.bottle.y ?? cellar().y + cellar().menu * .4;
+  return { x: a * a * a * mx + 3 * a * a * u * (mx + 10) + 3 * a * u * u * (q.x + 90) + u * u * u * q.x,
+           y: a * a * a * my + 3 * a * a * u * (my + 70) + 3 * a * u * u * (q.y - 150) + u * u * u * q.y };
+};
+const overBottle = (x, y) => on(x, y) === cellar() && Math.abs(x - World.bottle.x) < 44 && (World.bottle.y == null ? y < cellar().y + cellar().menu + 26 : Math.abs(y - World.bottle.y) < 70);
+
+/* ---------- what to do next ---------- */
+// Sets off for a screen that touches this one: walks to where they meet, then hops over.
+const travel = () => {
+  const a = here(), touch = (p, q) => Math.abs(p - q) < 3, ways = [];
+  for (const s of World.screens) {
+    if (s === a) continue;
+    const left = Math.max(a.x, s.x), right = Math.min(a.x + a.w, s.x + s.w), shared = Math.min(a.y + a.h, s.y + s.h) - Math.max(a.y, s.y);
+    if (right - left > 160 && (touch(a.y + a.h, s.y) || touch(s.y + s.h, a.y))) { const x = clamp(P.x, left + 60, right - 60); ways.push({ s, from: x, to: x }); }
+    else if (shared > 160 && touch(a.x + a.w, s.x)) ways.push({ s, from: a.x + a.w - 40, to: s.x + 80 });
+    else if (shared > 160 && touch(s.x + s.w, a.x)) ways.push({ s, from: a.x + 40, to: s.x + s.w - 80 });
+  }
+  if (!ways.length) return false;
+  const w = pick(ways), b = rect(P.on);
+  if (w.from < b.left + 20 || w.from > b.right - 20) { hop('floor:' + a.id, clamp(P.x + Math.sign(w.from - P.x) * 200, a.x + 40, a.x + a.w - 40)); return true; }
+  P.leap = { s: 'floor:' + w.s.id, x: w.to }; P.goal = w.from; act('walk', 60);
+  return true;
+};
+const decide = () => {
+  const r = R(), sc = here(); P.leap = null; P.hurry = false;
+  if (P.busy) return act('look', .4);   // the playroom has something planned, and gives the next step
+  // Furniture in the playroom can suggest something, such as sleeping on the bed. dark: the lights are out.
+  const likes = World.windows.find(w => w.id === P.on)?.likes;
+  if (World.dark) return act('sleep', 12);
+  if (likes && R() < .55) return act(likes, likes === 'sleep' ? 12 : 6);
+  if (calm || low || S.energy === CHILL) {
+    if (r < .55) return act('sit', 6 + R() * 8);
+    if (r < .75) return act('sleep', 12);
+    if (calm || r < .9) return act('idle', 4);
+  }
+  if (World.screens.length > 1 && R() < (S.energy === BOUNCE ? .3 : .18) && travel()) return;
+  if (r < .42) {
+    const b = rect(P.on);
+    P.goal = clamp(P.x + (R() - .5) * 460, Math.max(b.left, sc.x) + 20, Math.min(b.right, sc.x + sc.w) - 20);
+    return act('walk', 8);
+  }
+  if (r < (S.energy === BOUNCE ? .8 : .58)) {
+    const others = surfaces([sc]).filter(s => s !== P.on);
+    for (let i = 0; i < 10 && others.length; i++) {
+      const s = pick(others), b = rect(s), x = lerp(Math.max(b.left, sc.x + 20) + 24, Math.min(b.right, sc.x + sc.w - 20) - 24, R());
+      if (x > sc.x + 30 && x < sc.x + sc.w - 30 && b.top > sc.y && b.top < sc.y + sc.h && solid(s, x)) return hop(s, x);
+    }
+    return act('idle', 1);
+  }
+  if (r < .78) return act('sit', 4 + R() * 5);
+  if (r < .92) return act('look', 2 + R() * 2);
+  act('sleep', 9);
+};
+
+/* ---------- files: only the name is ever used ---------- */
+const kinds = { audio: 'mp3 wav m4a flac aac ogg aiff', image: 'png jpg jpeg gif webp svg heic psd tiff', code: 'js ts jsx tsx py php sh html css json yml yaml swift rb go rs java c h cpp sql',
+  doc: 'pdf doc docx txt md pages rtf', zip: 'zip rar gz tar tgz 7z', sheet: 'csv xlsx xls numbers tsv', video: 'mp4 mov mkv webm m4v', app: 'app dmg pkg exe msi' };
+const kindOf = (name, isFolder) => {
+  const ext = name.includes('.') ? name.split('.').pop().toLowerCase() : '';
+  return Object.keys(kinds).find(k => kinds[k].split(' ').includes(ext)) || (isFolder ? 'folder' : 'odd');
+};
+const react = kind => {
+  const r = who.reactions[kind] || who.reactions.odd;
+  act(r.act, r.secs); P.next = r.next || null; P.shower = r.shower || null;
+  if (r.fx) { P.fx = r.fx; P.fxT = r.secs; }
+  if (P.note) talk(P.note, 3, true); else if (r.say) talk(r.say);
+  if (r.spit && !P.note) parts.push({ x: P.x + P.dir * 16, y: P.y - 28 * S.size, vx: P.dir * 300, vy: -260, l: .8, file: true, g: 900 });
+};
+
+/* ---------- news from the pet command ---------- */
+let news = null;   // waits here if the pet is in the air or has its mouth full
+const tellNews = () => {
+  const passed = news; news = null;
+  P.fx = P.next = P.shower = null; P.love = 0;
+  act(passed ? 'cheer' : 'sad', passed ? 2.6 : 3.2);
+  talk(pick(passed ? who.lines.passed : who.lines.failed), 3, true);
+  if (passed) for (const ch of ['✦', '•', '✦', '•', '✦']) float(ch, 1, '#ffe08a');
+};
+
+/* ---------- characters ---------- */
+const become = id => {
+  if (id === whoId || !window.Characters[id]) return;
+  who = window.Characters[id]; whoId = id;
+  if (P.mode === 'home') return;
+  P.fx = P.next = P.shower = null; P.puff = 0; P.sq = .45; clouds(26);
+  if (P.mode === 'ground') { act('wide', 1.4); talk(pick(who.lines.hello)); }
+};
+// Small pictures for the menu, drawn by the characters themselves.
+const portrait = ch => {
+  const k = document.createElement('canvas'); k.width = k.height = 84;
+  const g = k.getContext('2d'); g.translate(42, 80); g.scale(.86, .86);
+  ch.draw(g, { act: 'idle', air: false, t: 0, dir: 0, walk: 0, sway: 0, lookX: 0, lookY: 0, near: false, low: false, blink: false, fx: null });
+  return k.toDataURL('image/png');
+};
+
+/* ---------- mouse ---------- */
+const hit = (x, y) => {
+  if (!out()) return false;
+  const m = middle(), dx = (x - m.x) / (32 * S.size), dy = (y - m.y) / (38 * S.size);
+  return dx * dx + dy * dy < 1;
+};
+const closeTo = (x, y, d) => { const m = middle(); return out() && Math.hypot(x - m.x, y - m.y) < d * Math.max(1, S.size); };
+// Swift lets clicks through to other apps unless this says the pet wants them. While a button is
+// held the area is wider, so a dragged file is noticed as it comes close.
+let sent = { x: -999, y: -999 }, resting = false;
+const updateWants = () => {
+  const m = middle();   // Swift watches the mouse closely only when it is near the pet
+  if (Math.hypot(m.x - sent.x, m.y - sent.y) > 20) { sent = m; tell('position', [m.x, m.y]); }
+  const r = P.mode === 'ground' && (P.act === 'sleep' || P.act === 'sit');
+  if (r !== resting) { resting = r; tell('resting', r); }
+  const w = !!grab || hit(M.x, M.y) || (M.btn && closeTo(M.x, M.y, 120));
+  if (w !== wants) { wants = w; tell('wantsMouse', w); }
+};
+const stroke = d => {
+  if (M.btn || P.mode !== 'ground' || !hit(M.x, M.y)) return;
+  P.love += d;
+  if (P.love > 260) { P.love = 0; if (P.act !== 'happy') talk(pick(who.lines.petted)); act('happy', 2); P.next = null; float('♥', 2); }
+};
+
+/* ---------- what Swift can call ---------- */
+window.Pet = {
+  setup(o) { Object.assign(S, o); if (o.character) become(o.character); },
+  world(o) {
+    if (JSON.stringify(o.screens) !== JSON.stringify(World.screens)) asked = null;   // ask again, now they have changed
+    Object.assign(World, o);
+    if (P.mode === 'ground') { const r = rect(P.on); if (!r || r.left !== P.last.left || r.top !== P.last.top) nudge(); }
+  },
+  // Swift has moved the window to this screen.
+  view(id) { shown = id; asked = null; nudge(); },
+  mouse(x, y, btn) {
+    const d = Math.hypot(x - M.x, y - M.y); M.x = x; M.y = y; M.btn = btn; M.t = now();
+    if (grab) {
+      if (!grab.moved && Math.hypot(x - grab.x, y - grab.y) > 6) { grab.moved = true; P.mode = 'held'; P.on = null; P.fx = P.next = P.shower = null; hush(); }
+      grab.h.push([now(), x, y]); if (grab.h.length > 6) grab.h.shift();
+      if (!btn) Pet.up(x, y);
+    } else stroke(d);
+    if (grab || hit(x, y)) nudge();
+    updateWants();
+  },
+  down(x, y) { if (hit(x, y)) grab = { x, y, moved: false, h: [[now(), x, y]] }; nudge(); updateWants(); },
+  up(x, y) {
+    if (!grab) return;
+    const g = grab; grab = null;
+    if (!g.moved) {
+      if (P.mode === 'ground') { const asleep = P.act === 'sleep'; P.sq = .35; P.next = null; act(asleep ? 'wide' : 'look', 1.6); talk(pick(asleep ? who.lines.woken : who.lines.poke), 1.4); }
+    } else if (overBottle(x, y)) goHome();
+    else {
+      const a = g.h[0], b = g.h.at(-1), dt = now() - a[0] < .25 ? Math.max(.016, b[0] - a[0]) : 1e9;
+      const vx = clamp((b[1] - a[1]) / dt, -2400, 2400), vy = clamp((b[2] - a[2]) / dt, -2400, 2400);
+      fall(vx, vy); P.vr = vx / 160; act('wide', 9);
+    }
+    updateWants();
+  },
+  fileNear(on) { near = on && out(); nudge(); },
+  // Holds a file up while the person picks where it should go. feed() always follows.
+  hold() { near = false; if (!out()) return; nudge(); act('hold', 3600); P.fx = P.next = P.shower = null; hush(); },
+  say(text) { if (!out()) return; nudge(); if (P.mode === 'ground') act('look', 2); talk(text, 2.6, true); },
+  feed(name, isFolder, note) { near = false; if (!out()) return; nudge(); P.note = note || null; P.meal = kindOf(name, isFolder); act('eat', .9); P.fx = P.next = P.shower = null; hush(); },
+  news(passed) { news = passed; nudge(); },
+  // Used by the playroom. Comes to a spot: walks if it's on the same surface, otherwise hops.
+  come(x, y) {
+    if (P.mode !== 'ground' || P.act === 'eat' || P.act === 'hold') return false;
+    let s = null, best = 1e9;
+    for (const o of surfaces()) { const b = rect(o); if (solid(o, x) && b.top >= y - 30 && b.top < best) { s = o; best = b.top; } }
+    if (s === null) return false;
+    P.next = P.fx = P.shower = P.leap = null; nudge();
+    if (s === P.on) { P.goal = x; P.hurry = true; act('walk', 12); } else hop(s, x);
+    return true;
+  },
+  // The playroom's planner: takes over from wandering, one step at a time.
+  busy(yes) { P.busy = yes; if (!yes) P.carry = false; },
+  carry(toy) { P.carry = toy || null; nudge(); },
+  notice(x, mark) { if (P.mode !== 'ground') return; nudge(); P.next = null; P.dir = x > P.x ? 1 : -1; act('look', .9); float(mark, 1, '#ffe08a'); },
+  tap(x) { if (P.mode !== 'ground') return; nudge(); P.next = null; P.dir = x > P.x ? 1 : -1; P.sq = .3; act('cheer', .45); },
+  read(secs) { if (P.mode !== 'ground') return; nudge(); P.next = null; act('chew', secs); P.fx = 'specs'; P.fxT = secs; },
+  toss(vx, vy) { if (P.mode !== 'ground') return; nudge(); hush(); P.next = P.fx = P.shower = null; act('wide', 9); fall(vx, vy); },
+  mood(a, secs) { if (P.mode !== 'ground' || P.act === 'eat') return; nudge(); P.next = null; act(a, secs); },
+  // Petting by touch, where there's no pointer to rub with.
+  cuddle() { if (P.mode !== 'ground') return; nudge(); if (P.act !== 'happy') talk(pick(who.lines.petted)); act('happy', 1.6); P.next = null; float('♥', 1); },
+  holding: () => !!grab,
+  letGo() { grab = null; updateWants(); },
+  battery(isLow) { if (isLow && !low && P.mode === 'ground') { act('yawn', 2); talk(pick(who.lines.lowBattery)); } low = isLow; },
+  comeOut, goHome,
+  // Characters made with AI. Swift adds them after the page loads, then asks for the list.
+  add(id, raw) { window.Characters[id] = window.Custom.tidy(raw); },
+  remove(id) { delete window.Characters[id]; },
+  list() { tell('characters', Object.entries(window.Characters).map(([id, ch]) => ({ id, name: ch.name, picture: portrait(ch) }))); },
+  state: () => ({ who: whoId, mode: P.mode, act: P.act, x: P.x, y: P.y, on: P.on, fx: P.fx, wants, near, screen: wanted().id, shown, size: S.size, goal: P.goal }),
+};
+
+/* ---------- physics and timers ---------- */
+const land = (s, v) => {
+  const spring = typeof s === 'string' ? null : World.windows.find(w => w.id === s && w.bounce);
+  if (spring && P.act !== 'eat' && P.act !== 'hold' && (P.boings = (P.boings || 0) + 1) < 7) {   // a trampoline: up again, back towards the middle
+    P.y = spring.y; P.free = false; P.landed = null; P.vr = P.rot = 0; P.vy = -Math.sqrt(2 * G * (110 + R() * 130) * S.size); P.vx = (spring.x + spring.w / 2 - P.x) / (2 * -P.vy / G); P.sq = .38; act('wide', 9); tell('boing');
+    return;
+  }
+  P.boings = 0;
+  const spun = Math.abs(P.vr) > 2;
+  if (v > 620 && !P.free) { P.y = rect(s).top; P.vy = -v * .38; P.vx *= .65; P.vr *= .5; P.sq = .3; return; }
+  stand(s); P.sq = Math.min(.4, v / 1500);
+  if (P.act !== 'eat' && P.act !== 'hold') { if (spun || P.hard) act('dizzy', 2.2); else act('idle', .5 + R()); }
+  P.hard = false;
+  if (P.landed) { P.landed(); P.landed = null; }
+};
+const step = dt => {
+  if (dt > .05) P.sq = P.vs = 0;   // too coarse for the spring, and only happens when it is at rest
+  P.vs += (-P.sq * 260 - P.vs * 16) * dt; P.sq += P.vs * dt;
+  if ((P.blink -= dt) < -.13) P.blink = 1.5 + R() * 4;
+  P.love = Math.max(0, P.love - dt * 90);
+  if (P.fxT > 0 && (P.fxT -= dt) <= 0) { if (P.fx === 'puff') { clouds(22); P.sq = .4; talk(pick(who.lines.popped)); } P.fx = null; }
+  P.puff = lerp(P.puff, P.fx === 'puff' ? .75 : 0, Math.min(1, dt * 4));
+  if (sayT > 0 && (sayT -= dt) <= 0) hush();
+
+  if (P.mode === 'pour') { P.e += dt / (calm ? .2 : 1.25); if (P.e >= 1) { P.x = P.to.x; P.y = P.to.y; clouds(10); fall(0, 0); act('wide', 9); } return; }
+  if (P.mode === 'sip') { P.e -= dt / (calm ? .2 : 1); if (P.e <= 0) { P.mode = 'home'; parts = []; tell('home', true); } return; }
+  if (P.mode === 'poof') { P.e -= dt / .35; if (P.e <= 0) { P.to = besideBottle(); P.x = P.to.x; P.y = P.to.y; P.mode = 'sip'; P.e = 1; parts = []; clouds(16); } return; }
+  if (P.mode === 'held') {
+    const px = P.x, s = on(M.x, M.y); P.x = clamp(M.x, s.x + 10, s.x + s.w - 10); P.y = clamp(M.y + 58 * S.size, s.y + 60, s.y + s.h + 30);
+    P.vr += (-(P.x - px) * .35 - P.rot * 90 - P.vr * 7) * dt; P.rot = clamp(P.rot + P.vr * dt + (P.x - px) * .006, -1, 1); return;
+  }
+  if (P.mode === 'air') {
+    const x0 = P.x, y0 = P.y, k = S.size; P.vy += G * dt; P.x += P.vx * dt; P.y += P.vy * dt; P.rot += P.vr * dt;
+    if (Math.abs(P.vr) > 9) P.hard = true;
+    if (!P.free) {
+      // It passes through an edge if there is a screen on the other side, and bounces if there isn't.
+      if (P.vx && !screenAt(P.x + Math.sign(P.vx) * 26, y0 - 20 * k)) { P.x = x0; P.vx *= -.6; P.vr *= -.7; P.sq = .2; }
+      if (P.vy < 0) { const head = P.y - 60 * k, s = screenAt(P.x, head); if (!s || (head < s.y + s.menu && !screenAt(P.x, s.y - 1))) P.vy *= -.3; }
+    }
+    if (P.vy > 0) {
+      let best = null, by = 1e9;
+      // A hop only lands where it was aimed, or jumping down would land it back on the edge it left.
+      if (P.free && !rect(P.dest)) P.free = false;
+      for (const s of P.free ? [P.dest] : surfaces()) { const r = rect(s); if (r.top >= y0 - 1 && r.top <= P.y + 1 && r.top < by && solid(s, P.x)) { best = s; by = r.top; } }
+      if (best !== null) land(best, P.vy);
+    }
+    // Somewhere no screen is, such as one that was just unplugged: go to the closest one.
+    const lost = P.free ? P.vy > 0 && P.y > rect(P.dest).top + 80 : !screenAt(P.x, P.y - 20 * k);
+    if (P.mode === 'air' && lost) { const s = nearest(P.x, P.y - 20 * k); P.x = clamp(P.x, s.x + 30, s.x + s.w - 30); P.y = clamp(P.y, s.y + 90 * k, s.y + s.h - 20); P.vx = P.vy = 0; P.free = false; }
+    return;
+  }
+  if (P.mode !== 'ground') return;
+
+  if (news !== null && P.act !== 'eat' && P.act !== 'hold' && !(P.note && sayT > 0)) tellNews();
+  if (!solid(P.on, P.x)) {   // its window may have moved, closed, or been covered
+    const r = rect(P.on), dx = r ? r.left - P.last.left : 0;
+    if (!(dx && solid(P.on, P.x + dx))) { if (P.act !== 'hold') act('wide', 9); return fall(0, -120); }
+  }
+  const r = rect(P.on), dx = r.left - P.last.left, dy = r.top - P.last.top;
+  if (typeof P.on !== 'string' && (dx || dy)) {   // ride along
+    const s = on(P.x + dx, r.top - 1); P.x = clamp(P.x + dx, s.x + 20, s.x + s.w - 20); P.lean = clamp(P.lean - dx * .02, -.5, .5);
+    if (P.act === 'walk' || P.act === 'sleep') act('surf', .8); else if (P.act === 'surf') P.t = .8;
+  }
+  P.lean *= Math.exp(-dt * 7); P.y = r.top; P.last = r;
+  if (P.act === 'walk') {
+    const v = (P.hurry ? 2.4 : 1) * (low ? 26 : S.energy === BOUNCE ? 92 : 58) * Math.sqrt(S.size), d = P.goal - P.x;
+    P.dir = d > 0 ? 1 : -1; const nx = P.x + P.dir * v * dt;
+    if (Math.abs(d) < 3 || !solid(P.on, nx + P.dir * 8)) {
+      const l = P.leap; P.leap = null;
+      if (l && Math.abs(d) < 12 && solid(l.s, l.x)) return hop(l.s, l.x);
+      act('look', 1 + R());
+    } else { P.x = nx; P.walk += dt * v / 7 / Math.sqrt(S.size); }
+  }
+  if (P.act === 'sleep' && R() < dt * .9) float('z');
+  if (P.act === 'dance' && R() < dt * 4) float(pick(['♪', '♫']), 1, '#fff3c4');
+  if (P.shower && R() < dt * 6) float(pick(P.shower), 1, '#fff3c4');
+  if ((P.t -= dt) <= 0) {
+    P.shower = null;
+    if (P.act === 'eat') react(P.meal);
+    else if (P.next) { const n = P.next; P.next = null; act(n, 10); }
+    else decide();
+  }
+};
+
+/* ---------- drawing ---------- */
+const body = (x, y, sx, sy, rot, t) => {
+  const a = P.act, k = S.size, air = P.mode === 'air' || P.mode === 'held', sleep = a === 'sleep' && !air;
+  c.save(); c.translate(x, y);
+  if (P.mode === 'ground') { c.fillStyle = '#0003'; c.beginPath(); c.ellipse(0, 0, 24 * k * (1 + P.puff), 4 * k, 0, 0, 7); c.fill(); }
+  if (air) { c.translate(0, -32 * k); c.rotate(rot); c.translate(0, 32 * k); } else c.rotate(rot);
+  if (a === 'dance' && !air) { c.rotate(Math.sin(t * 7) * .13); c.translate(0, -Math.abs(Math.sin(t * 7)) * 8 * k); }
+  if (a === 'cheer' && !air) c.translate(0, -Math.abs(Math.sin(t * 8)) * 20 * k);
+  const br = Math.sin(t * (sleep ? 1.6 : 2.6)) * .018;
+  c.scale(k * sx * (1 + P.sq * .8 - br) * (1 + P.puff), k * sy * (1 - P.sq + br) * (1 + P.puff * .8) * (sleep ? .84 : 1));
+  const m = middle(), holding = a === 'hold', fresh = now() - M.t < 4 || near;
+  const pose = { act: holding ? 'look' : a, air, t, dir: P.dir, walk: P.walk, near, holding: holding || !!P.carry, low, fx: P.fx, blink: P.blink < 0, sway: air ? clamp(-P.vx * .02, -14, 14) : 0,
+    lookX: fresh ? clamp((M.x - m.x) / 60, -1, 1) : P.dir * .7, lookY: fresh ? clamp((M.y - m.y) / 60, -1, 1) : 0 };
+  who.draw(c, pose);
+  if (P.carry) {   // a toy from the playroom: { picture, size }
+    const n = P.carry.size, g = P.carry.picture; c.save(); c.translate(0, -11 + Math.sin(t * 6) * .8); c.rotate(Math.sin(t * 5) * .05);
+    if (g.complete && g.naturalWidth) c.drawImage(g, -n / 2, -n / 2, n, n); c.restore(); pose.reaching?.();
+  }
+  if (holding) {   // the file, held in front with both hands
+    c.save(); c.translate(0, -7.5 + Math.sin(t * 2.6) * .8); c.rotate(Math.sin(t * 1.9) * .04); c.scale(.9, .9);
+    c.fillStyle = '#fffaf2'; c.strokeStyle = '#3b2230'; c.lineWidth = 1.8; c.lineJoin = 'round';
+    c.beginPath(); c.moveTo(-12, -13); c.lineTo(5, -13); c.lineTo(12, -6); c.lineTo(12, 13); c.lineTo(-12, 13); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(5, -13); c.lineTo(5, -6); c.lineTo(12, -6); c.moveTo(-6, -1); c.lineTo(6, -1); c.moveTo(-6, 5); c.lineTo(4, 5); c.stroke();
+    c.restore(); pose.reaching?.();
+  }
+  c.restore();
+};
+const draw = t => {
+  checkScreen(); frameView();
+  if (P.mode === 'pour' || P.mode === 'sip') {
+    const e = clamp(P.e, 0, 1), q = e * e * (3 - 2 * e), pour = P.mode === 'pour', u0 = pour ? Math.max(0, (e - .55) / .45) * q : 0;
+    c.fillStyle = who.smoke;
+    for (let i = 0; i <= 60; i++) {
+      const f = i / 60, u = lerp(u0, q, f), p = path(u), r = lerp(2.5, 17 * S.size * q, f ** 1.6) * (pour && e > .55 ? .4 + .6 * f : 1);
+      c.globalAlpha = .55 + .45 * f; c.beginPath(); c.arc(p.x + Math.sin(u * 16 - t * 9) * 7 * f * (1 - q * .6), p.y, r, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1; const p = path(q);
+    if (q > .12) body(p.x, p.y + 26 * S.size * q * (1 - q), q * (.55 + .45 * q), q * (1.3 - .3 * q), Math.sin(t * 8) * .2 * (1 - q), t);
+  } else if (P.mode === 'poof') body(P.x, P.y, P.e, P.e, 0, t);
+  else if (P.mode !== 'home') body(P.x, P.y, 1, 1, P.mode === 'ground' ? P.lean : P.rot, t);
+  c.strokeStyle = '#3b2230';
+  for (const p of parts) {
+    c.globalAlpha = clamp(p.l, 0, 1); c.fillStyle = p.col || '#fff';
+    if (p.file) { c.save(); c.translate(p.x, p.y); c.rotate(p.l * 9); c.fillRect(-9, -12, 18, 24); c.lineWidth = 1; c.strokeRect(-9, -12, 18, 24); c.restore(); }
+    else { c.beginPath(); c.arc(p.x, p.y, p.r * p.l, 0, 7); c.fill(); }
+  }
+  c.globalAlpha = 1;
+  if (sayT > 0) { const w = say.offsetWidth, s = wanted(); say.style.transform = `translate(${clamp(P.x - s.x - w / 2, 8, s.w - w - 8)}px,${Math.max(s.menu + 4, P.y - s.y - 94 * S.size * (1 + P.puff * .8) - 30)}px)`; }
+};
+
+/* ---------- loop: stops in the bottle, and draws less often when little is moving ---------- */
+let running = false, prev = 0, timer = 0;
+const framesPerSecond = () => {
+  if (P.mode !== 'ground' || parts.length || near || grab || Math.abs(P.sq) > .02 || Math.abs(P.vs) > .3 || Math.abs(P.lean) > .02) return 60;
+  if (P.carry) return 60;
+  if (P.act === 'sleep') return 10;
+  if (P.act === 'hold') return 30;
+  if (P.act === 'sit' || P.act === 'idle' || P.act === 'look') return sayT > 0 || now() - M.t < .5 ? 20 : 12;
+  return P.act === 'walk' || P.act === 'yawn' || P.act === 'wide' || P.act === 'sad' ? 30 : 60;
+};
+const frame = () => {
+  timer = 0;
+  const t = now(), dt = Math.min(P.mode === 'ground' ? .15 : .05, t - prev);
+  prev = t; step(dt);
+  parts = parts.filter(p => (p.l -= dt) > 0);
+  for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; if (p.g) p.vy += p.g * dt; }
+  draw(t); updateWants();
+  if (P.mode === 'home') { running = false; document.querySelectorAll('.float').forEach(e => e.remove()); return; }
+  const fps = framesPerSecond();
+  // Aim a little early, since the frame itself waits for the screen's next refresh.
+  if (fps < 60) timer = setTimeout(() => requestAnimationFrame(frame), 1000 / fps - 10); else requestAnimationFrame(frame);
+};
+const wake = () => { if (!running) { running = true; prev = now(); requestAnimationFrame(frame); } };
+// Something just happened, so don't sit out the rest of a slow frame.
+const nudge = () => { if (timer) { clearTimeout(timer); timer = 0; requestAnimationFrame(frame); } };
+
+tell('ready', true);
+}
+
+</script>
+<script>
+// The playroom: furniture, toys and touch. The pet itself is the same engine the Mac app uses, with
+// furniture standing in for windows.
+{
+const $ = s => document.querySelector(s), room = $('#room'), tray = $('#tray'), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const TRAY = 92, native = (type, value) => window.webkit?.messageHandlers?.room?.postMessage({ type, value: value ?? null }), inApp = !!window.webkit?.messageHandlers?.room;   // the iPad and iPhone app
+const saved = window.savedRoom || (() => { try { return JSON.parse(localStorage.getItem('pet-playroom') || '{}'); } catch { return {}; } })();
+const keep = () => { if (inApp) return native('save', JSON.stringify(saved)); try { localStorage.setItem('pet-playroom', JSON.stringify(saved)); } catch {} };
+let W = 0, H = 0, u = 1, floor = 0, dark = false, home = true, noteT = 0;
+const note = text => { $('#note').textContent = text; $('#note').classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => $('#note').classList.remove('on'), 3200); };
+
+/* ---------- furniture: size, where its top is, and its drawing ---------- */
+const sky = () => { const h = new Date().getHours(); return dark || h < 6 || h >= 20 ? ['#1d2453', '#3d3f7c', 1] : h < 8 || h >= 17 ? ['#ef8259', '#fccb92', 0] : ['#7cc3e0', '#d9f0f2', 0]; };
+const books = (x, y, list) => { let at = x; return list.map(([w, h, c]) => { const b = `<rect x="${at}" y="${y - h}" width="${w}" height="${h}" rx="2" fill="${c}"/><rect x="${at + w * .25}" y="${y - h + 8}" width="${w * .5}" height="4" rx="1" fill="#fff8f099"/>`; at += w + 2; return b; }).join(''); };
+const F = {
+  window: { w: 250, h: 270, top: 236, from: 6, to: 244, likes: 'look', art: () => { const [a, b, night] = sky(); return `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><clipPath id="wc"><rect x="28" y="12" width="194" height="222" rx="92"/></clipPath></defs>
+    <rect x="16" y="0" width="218" height="240" rx="104" fill="#fff8f0"/><g clip-path="url(#wc)"><rect x="28" y="12" width="194" height="222" fill="url(#sk)"/>${night ? '<circle cx="168" cy="70" r="20" fill="#ffe9b8"/><circle cx="160" cy="64" r="18" fill="#262c60"/><g fill="#fff"><circle cx="70" cy="90" r="2"/><circle cx="100" cy="54" r="2.500"/><circle cx="126" cy="112" r="1.800"/><circle cx="188" cy="124" r="2"/><circle cx="54" cy="138" r="1.800"/></g>' : '<circle cx="164" cy="84" r="25" fill="#ffe9b0"/><g fill="#fff" opacity=".9"><ellipse cx="78" cy="96" rx="27" ry="10"/><ellipse cx="94" cy="87" rx="19" ry="11"/></g>'}<path d="M20 190Q80 150 140 184T240 170V240H20Z" fill="${night ? '#2d4a4c' : '#6fa86a'}"/><path d="M20 214Q110 182 240 212V240H20Z" fill="${night ? '#233b40' : '#4f8c58'}"/></g>
+    <path d="M125 12V234M28 128H222" stroke="#fff8f0" stroke-width="9"/><rect x="0" y="236" width="250" height="18" rx="7" fill="#fff8f0"/><rect x="8" y="254" width="234" height="9" rx="3" fill="#d9b58c"/>`; } },
+  bed: { w: 330, h: 168, top: 72, from: 26, to: 322, floor: true, likes: 'sleep', art: () => `<rect x="8" y="136" width="16" height="32" rx="4" fill="#6b3a2a"/><rect x="306" y="136" width="16" height="32" rx="4" fill="#6b3a2a"/><path d="M2 146V30Q2 6 26 6T50 30V146Z" fill="#8f5238"/><path d="M11 140V34Q11 16 26 16T41 34V140Z" fill="#a8664a"/>
+    <rect x="22" y="84" width="306" height="64" rx="14" fill="#fff8f0"/><path d="M116 72H314Q330 72 330 90V146Q330 156 318 156H116Z" fill="#128c81"/><path d="M116 72H138V156H116Z" fill="#8fd8cc"/><g fill="#0b6e66"><circle cx="176" cy="104" r="8"/><circle cx="226" cy="130" r="8"/><circle cx="276" cy="100" r="8"/><circle cx="176" cy="142" r="6"/><circle cx="300" cy="138" r="6"/></g><rect x="40" y="58" width="72" height="34" rx="16" fill="#fff"/><path d="M50 80Q76 90 102 80" stroke="#e6d6c4" stroke-width="3" fill="none" stroke-linecap="round"/>` },
+  books: { w: 190, h: 330, top: 0, from: 0, to: 190, floor: true, art: () => `<rect width="190" height="330" rx="8" fill="#8f5238"/><g fill="#5e3022"><rect x="12" y="14" width="166" height="88"/><rect x="12" y="114" width="166" height="88"/><rect x="12" y="214" width="166" height="100"/></g>${books(20, 102, [[18, 66, '#d9573f'], [14, 74, '#f3b73e'], [22, 60, '#128c81'], [16, 70, '#fff3e3'], [20, 64, '#5b7be0']])}${books(74, 202, [[20, 68, '#5b7be0'], [16, 76, '#d9573f'], [24, 62, '#f3b73e'], [16, 70, '#8fae5c']])}<circle cx="42" cy="180" r="21" fill="#e6e2d8"/><circle cx="35" cy="174" r="5" fill="#cbc5b6"/><circle cx="49" cy="186" r="4" fill="#cbc5b6"/>
+    <path d="M44 314V268Q62 226 80 268V314Z" fill="#fff8f0"/><circle cx="62" cy="272" r="7" fill="#5b7be0"/><path d="M44 296L30 314H44ZM80 296L94 314H80Z" fill="#d9573f"/><path d="M53 257Q62 230 71 257Z" fill="#d9573f"/><rect x="112" y="268" width="54" height="46" rx="6" fill="#f3b73e"/><path d="M112 284H166M139 268V314" stroke="#d9573f" stroke-width="7"/>` },
+  shelfA: { w: 220, h: 44, top: 0, from: 0, to: 220, art: () => shelf(220) },
+  shelfB: { w: 190, h: 44, top: 0, from: 0, to: 190, art: () => shelf(190) },
+  toybox: { w: 180, h: 104, top: 0, from: 2, to: 178, floor: true, likes: 'sit', art: () => `<path class="hollow" d="M8 -34H172V32H8Z" fill="#7a2c20"/><g class="lid"><rect width="180" height="26" rx="10" fill="#ee7a5e"/><rect x="78" y="16" width="24" height="16" rx="4" fill="#ffd97a"/></g>`,
+    front: '<path d="M0 26H180V92Q180 104 168 104H12Q0 104 0 92Z" fill="#d9573f"/><path d="M0 26H180V34H0Z" fill="#b8412c"/><path d="M0 66H180" stroke="#b8412c" stroke-width="4"/><path d="M90 46l8 16 18 2-13 12 3 18-16-8-16 8 3-18-13-12 18-2z" fill="#ffd97a"/>' },
+  tramp: { w: 190, h: 62, top: 8, from: 8, to: 182, floor: true, bounce: true, art: () => `<path d="M22 22L14 60M168 22L176 60M66 30L62 62M124 30L128 62" stroke="#43202c" stroke-width="7" stroke-linecap="round"/><ellipse cx="95" cy="17" rx="93" ry="16" fill="#5b7be0"/><ellipse cx="95" cy="15" rx="74" ry="10" fill="#33479c"/>` },
+};
+const shelf = w => `<path d="M26 14V34Q26 42 34 42M${w - 26} 14V34Q${w - 26} 42 ${w - 34} 42" stroke="#6b3a2a" stroke-width="7" fill="none" stroke-linecap="round"/><rect width="${w}" height="17" rx="6" fill="#a8664a"/><rect y="11" width="${w}" height="6" rx="3" fill="#7d4630"/>`;
+const LAMP = { w: 90, h: 250 }, lampArt = () => `<rect x="41" y="70" width="8" height="166" fill="#6b3a2a"/><ellipse cx="45" cy="240" rx="32" ry="9" fill="#6b3a2a"/><path d="M20 6H70L90 78H0Z" fill="${dark ? '#8c7a86' : '#ffe08f'}"/><path d="M66 78V108" stroke="#43202c" stroke-width="2"/><circle cx="66" cy="112" r="5" fill="#d9573f"/>`;
+
+/* ---------- laying the room out for this screen ---------- */
+const things = {};
+const plan_ = () => {
+  const small = W < 640, tall = H > W;
+  if (small) return { window: [.27, .2], bed: [.31], shelfA: [.72, .47], toybox: [.83], tramp: [.5], lamp: null, bottle: [.84, .15] };
+  if (tall) return { window: [.3, .22], bed: [.24], books: [.86], shelfA: [.66, .52], shelfB: [.24, .58], toybox: [.6], tramp: [.4], lamp: [.46], bottle: [.8, .24] };
+  return { window: [.37, .16], bed: [.17], books: [.885], shelfA: [.62, .43], shelfB: [.13, .36], toybox: [.6], tramp: [.385], lamp: [.75], bottle: [.7, .22] };
+};
+const place = (el, x, y, w, h) => Object.assign(el.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' });
+const layout = () => {
+  W = innerWidth; H = innerHeight; const p = plan_(); u = clamp(Math.min(W / (W < 640 ? 560 : H > W ? 900 : 1120), H / 830), .5, 1.5); floor = H - TRAY - 34 * u - (parseFloat(getComputedStyle(tray).paddingBottom) || 0);
+  const wall = floor - 66 * u, stripes = Array.from({ length: Math.ceil(W / (90 * u)) }, (_, i) => `<rect x="${i * 90 * u}" width="${45 * u}" height="${wall}" fill="#fbe3bf"/>`).join('');
+  $('#back').innerHTML = `<rect width="${W}" height="${H}" fill="#f6d5a6"/>${stripes}<rect y="${wall - 92 * u}" width="${W}" height="${92 * u}" fill="#e9a877"/><rect y="${wall - 100 * u}" width="${W}" height="${12 * u}" rx="4" fill="#fff3e3"/>${Array.from({ length: Math.ceil(W / (70 * u)) }, (_, i) => `<path d="M${i * 70 * u} ${wall - 84 * u}V${wall}" stroke="#d99566" stroke-width="3"/>`).join('')}<rect y="${wall}" width="${W}" height="${H}" fill="#b8654a"/><rect y="${wall}" width="${W}" height="${9 * u}" fill="#fff3e3"/>${[40, 76, 120].map(y => `<path d="M0 ${wall + y * u}H${W}" stroke="#a4553d" stroke-width="3"/>`).join('')}<ellipse cx="${W * .46}" cy="${floor + 4 * u}" rx="${Math.min(W * .3, 330 * u)}" ry="${26 * u}" fill="#fbe3bf"/><ellipse cx="${W * .46}" cy="${floor + 4 * u}" rx="${Math.min(W * .3, 330 * u) * .84}" ry="${20 * u}" fill="none" stroke="#d9573f" stroke-width="${5 * u}"/>`;
+  $('#things').replaceChildren(); for (const k in things) delete things[k];
+  const key = `${W < 640 ? 's' : H > W ? 't' : 'w'}`; saved.spots ??= {}; saved.spots[key] ??= {};
+  const order = ['window', 'shelfA', 'shelfB', 'books', 'lamp', 'bed', 'toybox', 'tramp'];
+  for (const id of order) {
+    if (!p[id] || (id === 'tramp' && !isOut('tramp'))) continue;
+    const f = F[id] || LAMP, w = f.w * u, h = f.h * u, spot = saved.spots[key][id] || p[id], ground = f.floor || id === 'lamp';
+    const el = document.createElement('div'); el.className = 'thing'; el.innerHTML = `<svg viewBox="0 0 ${f.w} ${f.h}">${id === 'lamp' ? lampArt() : f.art()}</svg>` + (f.front ? `<div class="inside"></div><svg viewBox="0 0 ${f.w} ${f.h}">${f.front}</svg>` : ''); $('#things').append(el);
+    const t = things[id] = { id, num: Object.keys(F).indexOf(id) + 1, el, f, w, h, ground, x: clamp(spot[0] * W - w / 2, 4 - w * .2, W - w * .8), y: ground ? floor - (id === 'tramp' ? 2 : 14) * u - h : spot[1] * H };
+    place(el, t.x, t.y, w, h); hold(t, key);
+  }
+  const b = $('#bottle'), bw = 58 * u; place(b, p.bottle[0] * W - bw / 2, p.bottle[1] * H, bw, bw * 1.25);
+  room.style.setProperty('--mx', (things.window ? things.window.x + things.window.w / 2 : W / 2) + 'px'); room.style.setProperty('--my', (things.window ? things.window.y + things.window.h / 2 : 100) + 'px');
+  for (const id of Object.keys(T)) if (isOut(id) && !toys[id]) makeToy(id, W * (.5 + Object.keys(toys).length * .09), floor - 60);
+  for (const o of Object.values(toys)) { sizeToy(o); o.x = clamp(o.x, o.r, W - o.r); o.y = Math.min(o.y, floor - o.r); }
+  things.toybox?.el.classList.toggle('open', opened); drawInside();
+  Pet.setup({ size: clamp(1.75 * u, 1, 2.4) }); tellWorld();
+};
+const tellWorld = () => {
+  const b = $('#bottle').getBoundingClientRect();
+  Pet.world({ dark, screens: [{ id: 1, x: 0, y: 0, w: W, h: floor, menu: 0, dock: null }], bottle: { screen: 1, x: b.left + b.width / 2, y: b.top + 8 },
+    windows: Object.values(things).filter(t => t.id !== 'lamp' && !(t.id === 'toybox' && opened)).map(t => ({ id: t.num, x: t.x + t.f.from * u, y: t.y + t.f.top * u, w: (t.f.to - t.f.from) * u, h: 2, likes: t.f.likes, bounce: t.f.bounce })) });
+};
+
+/* ---------- touch ---------- */
+let touching = null;   // the finger that has the pet
+const at = e => [e.clientX, e.clientY];
+let cuddles = 0;
+addEventListener('pointerdown', () => interrupt(4 + Math.random() * 4), true);
+room.addEventListener('pointerdown', e => {   // the pet comes before the furniture it is standing on
+  const [x, y] = at(e); if (touching != null || e.target.closest('#bottle, .toy, .bubble, .inside')) return;   // toys are drawn in front of the pet, so they're touched first
+  Pet.mouse(x, y, true); Pet.down(x, y);
+  if (!Pet.state().wants || !Pet.holding()) { Pet.mouse(-99, -99, false); return; }
+  e.stopPropagation(); e.preventDefault(); touching = e.pointerId; room.setPointerCapture(e.pointerId);
+  const from = [x, y]; let far = false, soft = false; clearInterval(cuddles);
+  // Holding still is petting, moving is picking up, and a quick tap is a poke.
+  cuddles = setInterval(() => { if (!far) { soft = true; Pet.cuddle(); } }, 480);
+  const move = m => { if (m.pointerId !== touching) return; if (!far && Math.hypot(m.clientX - from[0], m.clientY - from[1]) > 9) { far = true; clearInterval(cuddles); } if (far) Pet.mouse(m.clientX, m.clientY, true); };
+  const up = m => { if (m.pointerId !== touching) return; clearInterval(cuddles); touching = null; room.removeEventListener('pointermove', move); room.removeEventListener('pointerup', up); room.removeEventListener('pointercancel', up);
+    if (soft && !far) Pet.letGo(); else Pet.up(m.clientX, m.clientY); setTimeout(() => touching == null && Pet.mouse(-99, -99, false), 900); };
+  room.addEventListener('pointermove', move); room.addEventListener('pointerup', up); room.addEventListener('pointercancel', up);
+}, true);
+room.addEventListener('pointermove', e => { if (touching == null && !e.buttons) Pet.mouse(e.clientX, e.clientY, false); });
+$('#back').addEventListener('pointerdown', e => { lightsOn(); Pet.come(...at(e)); });
+
+// Drag furniture about, with the pet still on it. A tap calls the pet over instead.
+const hold = (t, key) => t.el.addEventListener('pointerdown', e => {
+  const [sx, sy] = at(e), ox = t.x, oy = t.y; let far = false; t.el.setPointerCapture(e.pointerId);
+  t.el.onpointermove = m => {
+    const dx = m.clientX - sx, dy = m.clientY - sy; if (!far && Math.hypot(dx, dy) < 10) return; far = true;
+    t.x = clamp(ox + dx, 4 - t.w * .2, W - t.w * .8); if (!t.ground) t.y = clamp(oy + dy, 130 * u, floor - t.h - 60 * u);
+    place(t.el, t.x, t.y, t.w, t.h); tellWorld(); if (t.id === 'tramp') things.toybox?.el.classList.toggle('over', overChest(m.clientX, m.clientY));
+  };
+  t.el.onpointerup = t.el.onpointercancel = m => {
+    t.el.onpointermove = t.el.onpointerup = t.el.onpointercancel = null; things.toybox?.el.classList.remove('over');
+    if (far && t.id === 'tramp' && overChest(m.clientX, m.clientY)) putAway('tramp');
+    else if (far) { saved.spots[key][t.id] = [(t.x + t.w / 2) / W, t.y / H]; keep(); }
+    else if (t.id === 'lamp') lights(!dark); else if (t.id === 'toybox' && m.type === 'pointerup') { t.el.classList.remove('hint'); openChest(!opened); } else if (m.type === 'pointerup') { lightsOn(); Pet.come(sx, t.y + t.f.top * u); }
+  };
+});
+const lightsOn = () => { if (dark) lights(false); };
+const lights = off => {
+  dark = off; room.classList.toggle('dark', dark); if (things.lamp) things.lamp.el.firstChild.innerHTML = lampArt(); if (things.window) things.window.el.firstChild.innerHTML = F.window.art(); tellWorld();
+  const bed = things.bed; if (dark && bed) Pet.come(bed.x + bed.w * .62, bed.y + bed.f.top * u); if (!dark) Pet.come(Pet.state().x, Pet.state().y - 5);
+};
+$('#bottle').addEventListener('click', () => { if (home) Pet.comeOut('hello'); else Pet.goHome(); });
+window.PetHost = m => {
+  if (m.type === 'screen') Pet.view(m.value);
+  if (m.type === 'boing') { sound.boing(); things.tramp?.el.firstChild.animate([{ transform: 'scaleY(.8)', transformOrigin: 'bottom' }, { transform: 'none', transformOrigin: 'bottom' }], 200); }
+  if (m.type === 'home') { home = true; room.classList.remove('out'); setTimeout(() => $('#fill').setAttribute('fill', window.Characters[saved.who]?.smoke || '#19a79a'), 0); }
+};
+const out = window.Pet.comeOut; Pet.comeOut = line => { if (!home) return; home = false; room.classList.add('out'); out(line); };
+
+/* ---------- sounds, made on the spot ---------- */
+let audio = null;
+const tone = (from, to, secs, type = 'sine', loud = .12, wait = 0) => {
+  if (saved.quiet) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume();
+    const t = audio.currentTime + wait, o = audio.createOscillator(), g = audio.createGain(); o.type = type; o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + secs);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + secs); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + secs + .02);
+  } catch {}
+};
+const sound = {
+  boing: () => { tone(150, 420, .16, 'triangle'); tone(420, 210, .16, 'triangle', .07, .13); }, squeak: () => { tone(700, 1300, .09, 'square', .035); tone(1250, 760, .11, 'square', .03, .1); },
+  pop: () => tone(500, 1100, .06, 'sine', .08), whoosh: () => { tone(90, 520, .8, 'sawtooth', .05); tone(60, 200, .8, 'triangle', .1); }, lid: () => tone(210, 330, .13, 'triangle', .09), shut: () => tone(300, 130, .12, 'triangle', .1), thud: v => tone(150, 70, .08, 'sine', clamp(v / 9000, .02, .1)),
+};
+
+/* ---------- toys: things to throw, tap, and keep in the chest ---------- */
+const T = {
+  ball: { r: 25, bounce: .62, kick: 1, roll: 1, label: 'Ball', art: '<circle cx="30" cy="30" r="28" fill="#f3b73e"/><path d="M30 2A28 28 0 0 1 58 30Q42 34 30 30Q34 16 30 2Z" fill="#d9573f"/><path d="M30 58A28 28 0 0 1 2 30Q18 26 30 30Q26 44 30 58Z" fill="#128c81"/><circle cx="30" cy="30" r="6" fill="#fff8f0"/>' },
+  duck: { r: 27, bounce: .45, kick: .55, label: 'Duck', art: '<path d="M6 34Q4 56 30 57T56 36Q57 28 49 31Q42 35 34 32Q42 24 38 14Q33 3 21 5Q10 8 11 20Q12 27 17 30Q8 28 6 34Z" fill="#ffd34f"/><path d="M12 17L1 20Q0 26 8 26L14 25Z" fill="#ee7a35"/><circle cx="20" cy="16" r="3.400" fill="#43202c"/><circle cx="21" cy="15" r="1.200" fill="#fff"/><path d="M30 42Q40 50 49 39" stroke="#e5ac22" stroke-width="3.500" fill="none" stroke-linecap="round"/>' },
+  rocket: { r: 36, bounce: .3, kick: 0, label: 'Rocket', art: '<path class="flame" d="M23 50Q30 78 37 50Z" fill="#ffb02e" opacity="0"/><path d="M19 36L6 53H20ZM41 36L54 53H40Z" fill="#d9573f"/><path d="M18 52V24Q30 -8 42 24V52Z" fill="#fff8f0"/><path d="M22.500 14Q30 -4 37.500 14Z" fill="#d9573f"/><circle cx="30" cy="28" r="7" fill="#5b7be0" stroke="#43202c" stroke-width="2"/><path d="M22 52H38V56H22Z" fill="#43202c"/>' },
+  bubbles: { r: 27, bounce: .25, kick: 0, label: 'Bubbles', art: '<rect x="15" y="22" width="30" height="36" rx="8" fill="#8fd8f0"/><rect x="15" y="34" width="30" height="15" fill="#fff8f0"/><circle cx="25" cy="42" r="4" fill="#8fd8f0"/><circle cx="34" cy="40" r="3" fill="#b9e7f5"/><rect x="19" y="14" width="22" height="10" rx="3" fill="#d9573f"/><path d="M30 14V9" stroke="#43202c" stroke-width="3"/><circle cx="30" cy="4" r="5" fill="none" stroke="#43202c" stroke-width="3"/>' },
+};
+const FLAT = { tramp: { label: 'Trampoline', art: '<ellipse cx="30" cy="26" rx="28" ry="8" fill="#5b7be0"/><ellipse cx="30" cy="25" rx="21" ry="5" fill="#33479c"/><path d="M6 29V44M54 29V44M20 33V48M40 33V48" stroke="#43202c" stroke-width="4" stroke-linecap="round"/>' } };
+const art = id => `<svg viewBox="0 0 60 60" width="100%" height="100%" style="overflow:visible">${(T[id] || FLAT[id]).art}</svg>`;
+saved.out ??= ['ball']; const isOut = id => saved.out.includes(id);
+const toys = {}; let last = performance.now() / 1000, opened = false;
+const overChest = (x, y) => { const c = things.toybox; return c && x > c.x - 12 * u && x < c.x + c.w + 12 * u && y > c.y - 60 * u && y < c.y + c.h; };
+const makeToy = (id, x, y, vx = 0, vy = 0) => {
+  const el = document.createElement('div'); el.className = 'toy'; el.setAttribute('role', 'img'); el.setAttribute('aria-label', T[id].label); el.innerHTML = art(id); $('#toys').append(el);
+  const t = toys[id] = { id, el, ...T[id], x, y, vx, vy, a: 0, held: false, quiet: 0, burn: 0 }; sizeToy(t);
+  el.addEventListener('pointerdown', e => grabToy(t, e)); return t;
+};
+const sizeToy = t => { t.r = T[t.id].r * u; t.el.style.width = t.el.style.height = t.r * 2 + 'px'; };
+const grabToy = (t, e) => {
+  if (t.held === 'pet') stop(); t.el.setPointerCapture(e.pointerId); t.held = true; t.burn = 0; const [sx, sy] = at(e), trail = []; let far = false;
+  const mv = m => { if (!far && Math.hypot(m.clientX - sx, m.clientY - sy) < 8) return; far = true; t.x = clamp(m.clientX, t.r, W - t.r); t.y = clamp(m.clientY, t.r, floor - t.r); trail.push([performance.now(), m.clientX, m.clientY]); if (trail.length > 5) trail.shift(); things.toybox?.el.classList.toggle('over', overChest(t.x, t.y)); };
+  t.el.onpointermove = mv; t.el.onpointerup = t.el.onpointercancel = m => {
+    t.el.onpointermove = t.el.onpointerup = t.el.onpointercancel = null; t.held = false; things.toybox?.el.classList.remove('over'); const now = performance.now();
+    if (!far) return m.type === 'pointerup' && use(t);
+    if (overChest(t.x, t.y)) return putAway(t.id);
+    const a = trail[0], b = trail.at(-1), dt = Math.max(.016, (b[0] - a[0]) / 1000), fresh = now - b[0] < 80;
+    t.vx = fresh ? clamp((b[1] - a[1]) / dt, -1700, 1700) : 0; t.vy = fresh ? clamp((b[2] - a[2]) / dt, -1700, 1700) : 0; t.quiet = now / 1000 + .9; if (t.kick) { want[t.id] = 3; idleUntil = t.quiet + .3; }   // you threw it, so of course it wants it
+  };
+};
+// What happens when you tap each one.
+const use = t => {
+  const p = Pet.state(), near = p.mode === 'ground' && Math.hypot(p.x - t.x, p.y - t.y - t.r) < 95 * u;
+  if (t.id === 'ball') { t.vy = -620 * u; sound.thud(900); }
+  if (t.id === 'duck') { sound.squeak(); t.el.firstChild.animate([{ transform: 'scale(1.15,.8)', transformOrigin: '50% 100%' }, { transform: 'none', transformOrigin: '50% 100%' }], 220); if (!dark && p.mode === 'ground') Pet.mood('happy', 1.4); }
+  if (t.id === 'rocket' && t.burn <= 0) { sound.whoosh(); t.burn = .75; t.a = 0; t.vx = 0; if (near) Pet.toss((t.x - p.x) * .6, -1250 * Math.sqrt(u)); else if (!dark) Pet.mood('wide', 1.6); }
+  if (t.id === 'bubbles') { for (let i = 0; i < 9; i++) setTimeout(() => toys.bubbles && blow(toys.bubbles), i * 130); if (!dark) Pet.mood('happy', 2.6); }
+};
+
+/* bubbles */
+const bubbles = [];
+const blow = t => {
+  const r = (9 + Math.random() * 17) * u, el = document.createElement('div'); el.className = 'bubble'; el.style.width = el.style.height = r * 2 + 'px'; $('#toys').append(el);
+  const b = { el, r, x: t.x, y: t.y - t.r, vx: (Math.random() - .5) * 90 * u, vy: -(50 + Math.random() * 60) * u, w: Math.random() * 6, life: 5 + Math.random() * 4, free: last + 1.1 }; bubbles.push(b);   // free: until then the pet can't pop it, since it stands right next to the bottle
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); b.life = 0; }); tone(620 + Math.random() * 500, 900, .05, 'sine', .025);
+};
+
+/* the chest */
+const drawInside = () => {
+  const c = things.toybox; if (!c) return; const box = c.el.querySelector('.inside'), all = [...Object.keys(T), ...Object.keys(FLAT)].filter(id => !isOut(id)); box.replaceChildren();
+  all.forEach((id, i) => {
+    const b = document.createElement('button'), n = all.length, k = 62 * u; b.setAttribute('aria-label', 'Take out the ' + (T[id] || FLAT[id]).label.toLowerCase()); b.innerHTML = art(id);
+    const mid = n > 1 ? i / (n - 1) - .5 : 0, wide = Math.min(1, (n - 1) / 3) * c.w * 1.05, slide = clamp(0, 8 - (c.x + c.w / 2 - wide / 2 - k / 2), W - 8 - (c.x + c.w / 2 + wide / 2 + k / 2));
+    Object.assign(b.style, { width: k + 'px', height: k + 'px', left: c.w / 2 + mid * wide - k / 2 + slide + 'px', top: -k * (.72 - Math.abs(mid) * .3) + 'px', animationDelay: -i * .37 + 's' });
+    b.addEventListener('pointerdown', e => { e.stopPropagation(); takeOut(id, e); }); b.addEventListener('click', e => { if (e.detail === 0) takeOut(id); }); box.append(b);
+  });
+  if (!all.length) { const p = document.createElement('p'); p.textContent = 'Everything’s out!'; box.append(p); }
+};
+const openChest = yes => {
+  const c = things.toybox; if (!c || opened === yes) return; const p = Pet.state();
+  opened = yes; c.el.classList.toggle('open', yes); (yes ? sound.lid : sound.shut)(); drawInside();
+  if (yes && p.on === c.num) Pet.toss((Math.random() < .5 ? -1 : 1) * 260 * u, -900 * Math.sqrt(u));   // that's what you get for sitting on the lid
+  tellWorld();
+};
+const takeOut = (id, e) => {
+  if (isOut(id)) return; const c = things.toybox, x = c.x + c.w / 2, y = c.y - 20 * u; saved.out.push(id); keep(); sound.pop();
+  if (FLAT[id]) { layout(); return; }
+  const side = x > W / 2 ? -1 : 1, t = makeToy(id, clamp(x, 30, W - 30), y, side * (220 + Math.random() * 200) * u, -620 * u); t.quiet = performance.now() / 1000 + 1.2; drawInside();
+  if (e) { t.x = e.clientX; t.y = e.clientY; const [sx, sy] = at(e); grabToy(t, e); const up = t.el.onpointerup; t.el.onpointerup = m => { const still = Math.hypot(m.clientX - sx, m.clientY - sy) < 8; if (still) { t.el.onpointermove = t.el.onpointerup = t.el.onpointercancel = null; t.held = false; } else up(m); }; }
+};
+const putAway = id => { saved.out = saved.out.filter(o => o !== id); keep(); sound.pop(); if (toys[id]) { toys[id].el.remove(); delete toys[id]; } else layout(); drawInside(); const c = things.toybox.el; c.classList.add('gulp'); setTimeout(() => c.classList.remove('gulp'), 260); };
+
+/* ---------- what it feels like doing ---------- */
+// Everything in the room has a pull that grows while it's ignored and drops once it's been played with.
+// Each character also has its own favourites: the ones in its file, and small leanings of its own for the rest.
+const want = {}, diary = []; let plan = null, idleUntil = last + 7, petDark = 0, mood = {};
+const favourites = id => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0; const o = {}; for (const k of ['ball', 'duck', 'rocket', 'bubbles', 'tramp', 'chest', 'books', 'window', 'bed', 'lamp', 'carry']) { h = (h * 1103515245 + 12345) >>> 0; o[k] = .6 + (h >>> 16) % 100 / 160; }
+  const ch = window.Characters[id] || {}, name = t => ({ trampoline: 'tramp', carrying: 'carry' })[t] || t;   // what its own file says comes first
+  for (const t of ch.loves || []) o[name(t)] = 3.2; for (const t of ch.ignores || []) o[name(t)] = .1; return o; };
+const stop = () => {   // you stepped in, or something changed: put down whatever it's carrying and forget the plan
+  for (const o of Object.values(toys)) if (o.held === 'pet') { o.held = false; o.vx = (Math.random() - .5) * 200 * u; o.vy = -120 * u; o.quiet = last + 1; }
+  plan = null; Pet.busy(false);
+};
+const interrupt = secs => { stop(); idleUntil = last + secs; petDark = 0; };
+const under = o => { let best = { l: 30, r: W - 30, y: floor }; for (const f of Object.values(things)) if (f.id !== 'lamp' && !(f.id === 'toybox' && opened)) { const y = f.y + f.f.top * u, l = f.x + f.f.from * u, r = f.x + f.f.to * u; if (o.x > l && o.x < r && o.y <= y + 4 && y < best.y) best = { l: l + 14, r: r - 14, y }; } return best; };
+const beside = (o, gap = 52) => { const s = under(o), p = Pet.state(), side = p.x < o.x ? -1 : 1, x = o.x + side * gap * u; return [x > s.l && x < s.r ? x : clamp(o.x - side * gap * u, s.l, s.r), s.y]; };
+// The steps a plan is made of.
+const go = spot => ({ start: q => { [q.x, q.y] = spot(); q.tries = 0; q.end = last + 40; }, done: (q, p) => {
+  if (p.mode !== 'ground') return false; const there = Math.abs(p.x - q.x) < 16 * u && Math.abs(p.y - q.y) < 12; if (there) return true;
+  if (last > q.end) return 'give up'; if (p.act !== 'walk') { if (++q.tries > 5) return 'give up'; Pet.come(q.x, q.y); } return false; } });
+const run = f => ({ start: f, done: () => true }), pause = secs => ({ start: q => { q.end = last + secs; }, done: q => last > q.end }), ground = { start: q => { q.end = last + 9; }, done: (q, p) => p.mode === 'ground' || last > q.end };
+const hands = {}, inHand = id => hands[id] ??= { size: T[id].r * 1.12, picture: Object.assign(new Image(), { src: 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -10 72 72" width="288" height="288">${T[id].art}</svg>`) }) };
+Object.keys(T).forEach(inHand);
+const lift = id => run(() => { const o = toys[id]; if (!o || o.held) return stop(); o.held = 'pet'; o.burn = 0; Pet.carry(inHand(id)); sound.pop(); });
+const putDown = id => run(() => { const o = toys[id], p = Pet.state(); Pet.carry(null); if (!o || o.held !== 'pet') return; o.held = false; o.vx = (p.x < W / 2 ? 1 : -1) * 130 * u; o.vy = -160 * u; o.quiet = last + 1.6; Pet.tap(o.x); });
+const tapIt = id => [run(() => toys[id] && Pet.tap(toys[id].x)), pause(.22), run(() => toys[id] && !toys[id].held && use(toys[id]))];
+const chestSide = () => { const c = things.toybox, x = c.x - 34 * u > 40 * u ? c.x - 34 * u : c.x + c.w + 34 * u; return [clamp(x, 30, W - 30), floor]; };
+const lid = yes => [run(() => things.toybox && Pet.tap(things.toybox.x + things.toybox.w / 2)), pause(.2), run(() => openChest(yes)), pause(.45)];
+const somewhere = () => [clamp(W * (.15 + Math.random() * .7), 50, W - 50), floor];
+const loves = on => mood.likes[on] > 3;
+// Blows some bubbles, then jumps at the closest one to pop it.
+const blowSome = () => [go(() => beside(toys.bubbles, 60)), ...tapIt('bubbles'), pause(1.7)];
+const leap = () => [run(() => { const p = Pet.state(), b = bubbles.filter(b => last > b.free - .3 && b.y > p.y - 300 * u).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0]; if (b) Pet.toss(clamp(b.x - p.x, -160, 160) * 1.4, -900 * Math.sqrt(u)); }), pause(.2), ground, pause(.35)];
+const playWith = id => ({
+  ball: [go(() => beside(toys.ball, 20)), pause(.6)], duck: [go(() => beside(toys.duck)), ...tapIt('duck'), pause(.8), ...(Math.random() < .6 ? [...tapIt('duck'), pause(.9)] : [])],
+  rocket: [go(() => beside(toys.rocket, Math.random() < .55 ? 58 : 120)), pause(.3), ...tapIt('rocket'), pause(.4), ground, pause(.8)],
+  bubbles: [...blowSome(), ...leap(), ...(Math.random() < .5 || loves('bubbles') ? leap() : []), ...(loves('bubbles') ? [...blowSome(), ...leap(), ...leap(), run(() => Pet.mood('happy', 1.6)), pause(1.2)] : []), pause(.4)],
+}[id]);
+// Loving a toy means playing with it, not carrying it about or putting it away.
+const chore = name => name === 'carry' || name === 'tidy';
+const ideas = () => {
+  const list = [], f = mood.likes, add = (name, on, weight, make, kick) => list.push({ name, on, weight: (loves(on) ? (chore(name) ? weight * (name === 'tidy' ? .25 : 1) : Math.max(weight, on === 'lamp' ? .1 : 1.2) * f[on]) : weight * (f[on] || 1)) * (want[on] ?? 1), make, kick }), loose = Object.values(toys).filter(o => !o.held && Math.abs(o.vy) < 60 && Math.abs(o.vx) < 60 && o.burn <= 0);
+  for (const o of loose) {
+    add('play', o.id, 1.2, () => playWith(o.id), o.kick && o.id === 'ball' ? o.id : null);
+    add('carry', o.id, .3 * f.carry, () => [go(() => beside(o, 30)), lift(o.id), pause(.35), go(somewhere), pause(.2), putDown(o.id), pause(.7), ...(loves(o.id) ? playWith(o.id) : Math.random() < .5 && o.id !== 'ball' ? tapIt(o.id) : [])]);
+    if (things.toybox) add('tidy', o.id, (.08 + loose.length * .06) * Math.min(2, f.chest), () => [go(() => beside(o, 30)), lift(o.id), pause(.3), go(chestSide), ...(opened ? [] : lid(true)), run(() => { const c = things.toybox; if (!toys[o.id] || !c) return; Pet.carry(null); Pet.tap(c.x + c.w / 2); o.held = false; o.quiet = last + 2; o.vx = (c.x + c.w / 2 - o.x) / .42; o.vy = -380 * u; }), pause(.42), run(() => toys[o.id] && !toys[o.id].held && putAway(o.id)), pause(.4), ...lid(false)]);
+  }
+  if (things.tramp) add('bounce', 'tramp', 1, () => [go(() => [things.tramp.x + things.tramp.w * .3 - 90 * u > 30 ? things.tramp.x - 40 * u : things.tramp.x + things.tramp.w + 40 * u, floor]), run(() => Pet.come(things.tramp.x + things.tramp.w / 2, things.tramp.y)), pause(1), ground, pause(.4)]);
+  const inside = [...Object.keys(T), ...(plan_().tramp ? ['tramp'] : [])].filter(id => !isOut(id));
+  if (things.toybox && inside.length) add('fetch', 'chest', .5 + inside.length * .15, () => {
+    const id = inside.find(id => loves(id) && Math.random() < .7) || inside[Math.random() * inside.length | 0], flat = !!FLAT[id];
+    return [go(chestSide), ...(opened ? [] : lid(true)), pause(.3), run(() => { if (isOut(id)) return stop(); const c = things.toybox; saved.out.push(id); keep(); sound.pop(); if (flat) return layout(); const o = makeToy(id, c.x + c.w / 2, c.y); o.held = 'pet'; Pet.carry(inHand(id)); drawInside(); }), pause(.4), ...lid(false),
+      ...(flat ? [] : [go(somewhere), pause(.2), putDown(id), pause(.9), ...(loves(id) ? playWith(id) : id === 'ball' ? [] : tapIt(id)), pause(.6)])];
+  });
+  if (things.books) add('read', 'books', .5, () => [go(() => [clamp(things.books.x - 30 * u, 40, W - 40), floor]), run(() => Pet.read(5)), pause(5)]);
+  if (things.window) add('look out', 'window', .4, () => [go(() => [things.window.x + things.window.w * (.3 + Math.random() * .4), things.window.y + things.window.f.top * u]), pause(3.5)]);
+  if (things.bed) add('nap', 'bed', .3, () => [go(() => [things.bed.x + things.bed.w * .6, things.bed.y + things.bed.f.top * u]), run(() => Pet.mood('sleep', 9)), pause(8.5)]);
+  const hour = new Date().getHours(), late = hour >= 19 || hour < 6;
+  if (things.lamp && things.bed) add('lights out', 'lamp', late ? .35 : .06, () => [go(() => [things.lamp.x + things.lamp.w * .5 - 44 * u, floor]), run(() => Pet.tap(things.lamp.x + things.lamp.w)), pause(.25), run(() => { lights(true); petDark = last + 24; })]);
+  return list;
+};
+const start = idea => { plan = { name: idea.name, on: idea.on, kick: idea.kick, steps: [run(() => Pet.notice(spotOf(idea.on), loves(idea.on) && idea.name !== 'tidy' ? '♥' : '!')), pause(.7), ...idea.make()], i: -1 }; diary.push(idea.name + ' ' + idea.on); if (diary.length > 400) diary.shift(); want[idea.on] = .12; Pet.busy(true); };
+const spotOf = on => { const o = toys[on] || things[on] || things.toybox; return o ? o.x + (o.w || 0) / 2 : W / 2; };
+const think = (t, p) => {
+  if (mood.id !== saved.who) mood = { id: saved.who, likes: favourites(saved.who || 'genie') };
+  if (dark && petDark && t > petDark) { petDark = 0; lights(false); }
+  if (plan) {
+    if (home || dark || p.mode === 'held' || ['eat', 'hold'].includes(p.act)) return stop();
+    let s = plan.steps[plan.i], state = s ? s.done(plan.data, p) : true;
+    for (let n = 0; plan && state === true && n < 6; n++) { s = plan.steps[++plan.i]; if (!s) { stop(); idleUntil = t + 2 + Math.random() * 7; return; } plan.data = {}; s.start(plan.data); state = plan && s.done(plan.data, p); if (s.done !== undefined && plan && state === true) continue; }
+    if (state === 'give up') { diary.push('not reached ' + plan.on); stop(); idleUntil = t + 3; }
+    return;
+  }
+  if (t < idleUntil || home || dark || p.mode !== 'ground' || ['sleep', 'eat', 'hold', 'dizzy', 'dance', 'yawn', 'chew'].includes(p.act)) return;
+  const list = ideas(); for (const i of list) want[i.on] = Math.min(1.6, (want[i.on] ?? 1) + (loves(i.on) ? .3 : .16));
+  if (Math.random() < .25) { idleUntil = t + 3 + Math.random() * 6; return; }   // nothing appeals just now
+  let at = Math.random() * list.reduce((a, i) => a + i.weight, 0); const idea = list.find(i => (at -= i.weight) <= 0); if (!idea) return;
+  if (Math.random() < .12) { Pet.notice(spotOf(idea.on), '…'); idleUntil = t + 2 + Math.random() * 3; diary.push('not now ' + idea.on); return; }   // sees it, isn't bothered
+  start(idea);
+};
+
+const roll = () => {
+  const t = performance.now() / 1000, dt = Math.min(.033, t - last), p = Pet.state(); last = t;
+  const tops = Object.values(things).filter(o => o.id !== 'lamp' && !(o.id === 'toybox' && opened)).map(o => ({ l: o.x + o.f.from * u, r: o.x + o.f.to * u, y: o.y + o.f.top * u, spring: o.f.bounce })); tops.push({ l: -99, r: W + 99, y: floor });
+  for (const o of Object.values(toys)) {
+    if (o.held === 'pet') { const k = p.size; o.x = clamp(p.x, o.r, W - o.r); o.y = p.y - Math.max(o.r + 2, 12 * k); o.a = 0; o.vx = o.vy = 0; }
+    else if (!o.held) {
+      const y0 = o.y; let ground = false;
+      if (o.burn > 0) { o.burn -= dt; o.vy = Math.max(o.vy - 5200 * u * dt, -1350 * Math.sqrt(u)); if (Math.random() < .7) smoke(o.x, o.y + o.r); } else o.vy += 1900 * dt;
+      o.el.querySelector('.flame')?.setAttribute('opacity', o.burn > 0 ? .7 + Math.random() * .3 : 0);
+      o.x += o.vx * dt; o.y += o.vy * dt;
+      if (o.x < o.r || o.x > W - o.r) { o.x = clamp(o.x, o.r, W - o.r); o.vx *= -.75; }
+      if (o.y < o.r && o.vy < 0) { o.y = o.r; o.vy *= -.3; o.burn = 0; }
+      if (o.vy > 0) for (const top of tops) if (o.x > top.l && o.x < top.r && y0 + o.r <= top.y + 2 && o.y + o.r >= top.y) { const v = o.vy; o.y = top.y - o.r; if (top.spring && v > 60) { o.vy = -Math.max(760 * Math.sqrt(u), v * .82); o.vx += (Math.random() - .5) * 120 * u; sound.boing(); } else { if (v > 260) sound.thud(v); o.vy = v > 130 ? -v * o.bounce : 0; ground = true; } break; }
+      if (ground) o.vx *= Math.exp(-dt * (o.roll ? .9 : 4)); if (Math.abs(o.vx) < 5) o.vx = 0;
+      if (o.kick && (!plan || plan.kick === o.id) && p.mode === 'ground' && !dark && t > o.quiet && !['sleep', 'eat', 'hold'].includes(p.act) && Math.abs(p.x - o.x) < 60 * u && Math.abs(p.y - o.y - o.r) < 40 * u) {
+        const d = Math.sign(o.x - p.x) || 1; o.vx = d * (420 + Math.random() * 380) * u * o.kick; o.vy = -(420 + Math.random() * 340) * u * o.kick; o.quiet = t + .7; if (o.id === 'duck') sound.squeak(); if (plan?.kick === o.id) plan.kicked = true;
+      }
+    }
+    if (o.held === 'pet') ; else if (o.roll) o.a += o.vx * dt / o.r; else o.a += (clamp(o.vx * .0006, -.5, .5) - o.a) * Math.min(1, dt * 8);
+    o.el.classList.toggle('carried', o.held === 'pet');   // the engine draws it in the pet's hands instead
+    o.el.style.transform = `translate(${o.x - o.r}px,${o.y - o.r}px) rotate(${o.a}rad)`;
+  }
+  for (const b of [...bubbles]) {
+    b.life -= dt; b.x += (b.vx + Math.sin(t * 2 + b.w) * 22 * u) * dt; b.y += b.vy * dt; b.vx *= Math.exp(-dt * .5);
+    const hit = t > b.free && p.mode !== 'home' && Math.hypot(b.x - p.x, b.y - p.y + 55 * u) < 44 * u + b.r;
+    if (b.life <= 0 || b.y < -b.r || hit) { if (b.life <= 0 || hit) sound.pop(); b.el.remove(); bubbles.splice(bubbles.indexOf(b), 1); } else b.el.style.transform = `translate(${b.x - b.r}px,${b.y - b.r}px)`;
+  }
+  think(t, p);
+  requestAnimationFrame(roll);
+};
+const smoke = (x, y) => { const el = document.createElement('div'); el.className = 'smoke'; el.style.left = x + (Math.random() - .5) * 14 * u + 'px'; el.style.top = y + 'px'; $('#toys').append(el); el.animate([{ transform: 'scale(.4)', opacity: .9 }, { transform: 'scale(1.6)', opacity: 0 }], 600).onfinish = () => el.remove(); };
+
+/* ---------- the tray: things to feed it, and who lives here ---------- */
+const S = (a, b) => `<svg viewBox="0 0 48 48" fill="none" stroke="#43202c" stroke-width="2.200" stroke-linejoin="round" stroke-linecap="round">${a}</svg>`;
+const snacks = [
+  ['Radio', 'a.mp3', S('<path d="M32 14L40 5"/><rect x="5" y="14" width="38" height="26" rx="5" fill="#d9573f"/><circle cx="17" cy="27" r="7.500" fill="#fff3e3"/><path d="M30 22H38M30 28H38"/>')],
+  ['Paints', 'a.png', S('<path d="M24 7C12 7 5 15 5 24S13 41 23 41C28 41 25 34 29 32S43 33 43 24 36 7 24 7Z" fill="#fff3e3"/><circle cx="15" cy="21" r="3.500" fill="#d9573f"/><circle cx="24" cy="15" r="3.500" fill="#f3b73e"/><circle cx="34" cy="20" r="3.500" fill="#128c81"/><circle cx="15" cy="31" r="3.500" fill="#5b7be0"/>')],
+  ['Book', 'a.pdf', S('<path d="M24 13Q15 7 5 10V37Q15 34 24 40Q33 34 43 37V10Q33 7 24 13Z" fill="#8fd8cc"/><path d="M24 13V40"/>'), 'Once upon a time…'],
+  ['Balloon', 'a.zip', S('<ellipse cx="24" cy="18" rx="13" ry="15" fill="#5b7be0"/><path d="M21 33H27L24 30ZM24 33Q20 39 25 45"/>'), 'Deep breath…'],
+  ['Numbers', 'a.csv', S('<rect x="10" y="5" width="28" height="38" rx="5" fill="#f3b73e"/><rect x="15" y="10" width="18" height="8" rx="2" fill="#fff3e3"/><path d="M17 25h.1M24 25h.1M31 25h.1M17 31h.1M24 31h.1M31 31h.1M17 37h.1M24 37h.1M31 37h.1" stroke-width="4"/>')],
+  ['Broccoli', 'a.exe', S('<path d="M20 26L21 42H28L29 26Z" fill="#b9d58a"/><path d="M12 28Q4 26 7 19Q7 11 16 12Q20 4 28 8Q37 6 38 15Q46 19 41 26Q37 31 31 28Q24 32 18 28Q15 31 12 28Z" fill="#5f9a4a"/>'), 'Bleh! No, thank you.'],
+];
+// Pictures of the current pet for the widget, which can't run the drawing code itself.
+const POSES = { idle: {}, sit: { act: 'sit' }, walk: { act: 'walk', walk: 1 }, read: { act: 'look', fx: 'specs', lookY: .8 }, dance: { act: 'dance', fx: 'phones', turn: .1 }, happy: { act: 'happy' }, look: { act: 'look', lookX: 1, lookY: -.7 }, sleep: { act: 'sleep', tall: .86 }, poked: { act: 'wide' } };
+const picture = (ch, { turn = 0, tall = 1, ...pose }) => { const k = document.createElement('canvas'); k.width = k.height = 400; const g = k.getContext('2d'); g.translate(200, 366); g.rotate(turn); g.scale(3.7, 3.7 * tall); ch.draw(g, Custom.pose({ lookX: 0, ...pose })); return k.toDataURL('image/png'); };
+const tellWidget = () => {
+  if (!inApp) return; const ch = window.Characters[saved.who]; if (!ch) return;
+  native('pet', { id: saved.who, name: ch.name, smoke: ch.smoke, pokes: ch.lines.poke, pictures: Object.fromEntries(Object.entries(POSES).map(([k, o]) => [k, picture(ch, o).split(',')[1]])) });
+};
+const choose = id => { saved.who = id; keep(); Pet.setup({ character: id }); $('#fill').setAttribute('fill', window.Characters[id].smoke); tray.querySelectorAll('[data-who]').forEach(o => o.setAttribute('aria-pressed', o.dataset.who === id)); tellWidget(); };
+// Only characters you added can be removed. The .bottlepet file they came from isn't touched.
+const farewell = id => {
+  const ch = window.Characters[id], box = $('#ask'); box.querySelector('p').textContent = `Remove ${ch.name} from the playroom?`; box.showModal();
+  box.onclose = () => {
+    if (box.returnValue !== 'yes') return; stop(); if (saved.who === id) choose('genie'); Pet.remove(id); delete saved.mine[id]; keep(); drawTray(); note(`${ch.name} moved out. Add the file again to bring them back.`);
+  };
+};
+const button = (label, inner, pressed) => { const b = document.createElement('button'); b.innerHTML = inner; b.append(label); if (pressed != null) b.setAttribute('aria-pressed', pressed); return b; };
+const portrait = ch => { const k = document.createElement('canvas'); k.width = k.height = 120; const g = k.getContext('2d'); g.translate(60, 113); g.scale(1.22, 1.22); ch.draw(g, { act: 'idle', air: false, t: 0, dir: 0, walk: 0, sway: 0, lookX: 0, lookY: 0, near: false, low: false, blink: false, fx: null }); const i = new Image(); i.src = k.toDataURL(); i.alt = ''; return i.outerHTML; };
+const drawTray = () => {
+  tray.replaceChildren();
+  for (const [label, file, art, line] of snacks) {
+    const b = button(label, art); tray.append(b); let carry = null, start = null;
+    const give = () => { lightsOn(); if (home) return note('Tap the bottle to call your pet out first.'); Pet.feed(file, false, line || ''); };
+    b.onpointerdown = e => { start = at(e); };
+    b.onpointermove = e => {
+      if (!start) return;
+      if (!carry) { if (start[1] - e.clientY < 12) return; b.setPointerCapture(e.pointerId); carry = document.createElement('div'); carry.className = 'carry'; carry.innerHTML = art; document.body.append(carry); }
+      carry.style.transform = `translate(${e.clientX - 32}px,${e.clientY - 44}px)`; const p = Pet.state(); Pet.fileNear(Math.hypot(p.x - e.clientX, p.y - 50 * u - e.clientY) < 190 * u);
+    };
+    b.onpointerup = b.onpointercancel = e => {
+      if (carry) { const p = Pet.state(); carry.remove(); Pet.fileNear(false); if (e.type === 'pointerup' && Math.hypot(p.x - e.clientX, p.y - 50 * u - e.clientY) < 130 * u) give(); b.dataset.moved = 1; setTimeout(() => delete b.dataset.moved, 60); }
+      carry = start = null;
+    };
+    b.onclick = () => { if (!b.dataset.moved) give(); };
+  }
+  tray.append(document.createElement('hr'));
+  for (const [id, ch] of Object.entries(window.Characters)) {
+    const b = button(ch.name, portrait(ch), id === saved.who); tray.append(b);
+    b.dataset.who = id; let wait = 0, asked = false;
+    b.onclick = () => { if (asked) { asked = false; return; } choose(id); if (home) Pet.comeOut('hello'); };
+    if (saved.mine?.[id]) {
+      b.onpointerdown = () => { asked = false; clearTimeout(wait); wait = setTimeout(() => { asked = true; farewell(id); }, 600); };
+      b.onpointerup = b.onpointercancel = b.onpointerleave = () => clearTimeout(wait);
+      b.oncontextmenu = e => { e.preventDefault(); clearTimeout(wait); if (!$('#ask').open) farewell(id); };
+    }
+  }
+  const add = button('Add', S('<circle cx="24" cy="24" r="17" fill="#fff"/><path d="M24 16V32M16 24H32"/>')); add.setAttribute('aria-label', 'Add a character file'); add.onclick = () => inApp ? native('pick') : $('#pick').click(); tray.append(add);
+  const speaker = () => S(`<path d="M8 19H15L25 10V38L15 29H8Z" fill="#8fd8cc"/>${saved.quiet ? '<path d="M32 19L42 29M42 19L32 29"/>' : '<path d="M31 18Q35 24 31 30M36 13Q43 24 36 35"/>'}`);
+  const hear = button('Sound', speaker(), !saved.quiet); hear.classList.add('plain'); hear.onclick = () => { saved.quiet = !saved.quiet; keep(); hear.innerHTML = speaker(); hear.append('Sound'); hear.setAttribute('aria-pressed', !saved.quiet); sound.pop(); }; tray.append(hear);
+};
+
+/* ---------- characters from .bottlepet files ---------- */
+const TRICKS = /constructor|__proto__|prototype|globalThis|webkit|\\u00|\b(eval|Function|import)\s*\(/;
+const addCharacter = (id, source) => {
+  if (TRICKS.test(source) || !source.includes('draw')) throw new Error('This isn’t a Bottle Pet character.');
+  let made = null; window.takeCharacter = f => { made = f; };
+  const s = document.createElement('script'); s.textContent = `takeCharacter((function(Kit,window,document,webkit,globalThis,self,top,parent,location,fetch,XMLHttpRequest,WebSocket,localStorage){'use strict';return (\n${source}\n);})(Kit))`; document.body.append(s); s.remove(); delete window.takeCharacter;
+  const problem = made ? Custom.check(Custom.tidy(made))[0] : 'The code doesn’t run.'; if (problem) throw new Error(problem);
+  Pet.add(id, made);
+};
+const takeIn = (name, code) => {
+    try { const id = 'my-' + Date.now() + Math.random().toString(36).slice(2, 6); addCharacter(id, code); const twin = Object.keys(saved.mine || {}).find(k => saved.mine[k] === code); if (twin) { Pet.remove(id); choose(twin); return note(window.Characters[twin].name + ' already lives here.'); }
+      (saved.mine ??= {})[id] = code; choose(id); drawTray(); note(window.Characters[id].name + ' moved in! Hold their picture to remove them.'); if (home) Pet.comeOut('hello'); }
+    catch (error) { note(`${name} couldn’t be added. ${error.message}`); }
+};
+$('#pick').onchange = async e => { for (const f of [...e.target.files]) takeIn(f.name, await f.text()); e.target.value = ''; };
+
+/* ---------- start ---------- */
+for (const [id, code] of Object.entries(saved.mine || {})) try { addCharacter(id, code); } catch {}
+if (!window.Characters[saved.who]) saved.who = 'genie';
+Pet.setup({ energy: 1, character: saved.who }); $('#fill').setAttribute('fill', window.Characters[saved.who].smoke);
+drawTray(); layout(); addEventListener('resize', layout); requestAnimationFrame(roll);
+setTimeout(() => Pet.comeOut('hello'), 600);
+tellWidget();
+window.playroom = { takeIn, diary, toys, get plan() { return plan && plan.name + ' ' + plan.on + ' ' + plan.i; } };
+if (!saved.met) setTimeout(() => { saved.met = true; keep(); things.toybox?.el.classList.add('hint'); note('There’s something in the toy chest…'); }, 5000);
+}
+
+</script>
+</body></html>

@@ -1,0 +1,135 @@
+// The pet on the home page. It is the Mac app's own engine (pet.js): the browser window is its
+// screen, the sticky header is its menu bar, and anything marked data-perch is a window it can
+// stand on. The bottle in the corner is its home.
+{
+const $ = s => document.querySelector(s), Pet = window.Pet, CAST = ['genie', 'nisse', 'orbit', 'ember'];
+const bottle = $('#bottle'), picker = $('#picker'), layer = $('#pet'), html = document.documentElement;
+const store = { get(k) { try { return sessionStorage.getItem(k); } catch { return null; } }, set(k, v) { try { sessionStorage.setItem(k, v); } catch {} } };
+const keep = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let home = true, who = store.get('bp-who'), energy = +(keep.get('bp-energy') ?? 1), held = null, swallowClick = false;
+if (!CAST.includes(who)) who = CAST[Math.random() * CAST.length | 0];
+
+/* ---------- the world: the viewport, the header and the perches ---------- */
+const perches = [...document.querySelectorAll('[data-perch]')];
+let queued = false;
+const world = () => {
+  queued = false;
+  const W = innerWidth, H = innerHeight, head = $('.top')?.getBoundingClientRect().bottom || 0, b = bottle.getBoundingClientRect(), windows = [];
+  perches.forEach((el, i) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 70 || r.bottom < head || r.top > H || !el.offsetParent) return;
+    windows.push({ id: i + 1, x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) });
+  });
+  Pet.world({ screens: [{ id: 0, x: 0, y: 0, w: W, h: H, menu: Math.round(head), dock: null }], bottle: { screen: 0, x: b.left + b.width / 2, y: b.top + 8 }, windows });
+};
+const soon = () => { if (!queued) { queued = true; requestAnimationFrame(world); } };
+addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon);
+new ResizeObserver(soon).observe(document.body);
+setInterval(soon, 700);   // images loading, fonts, details opening
+
+/* ---------- what the engine says back ---------- */
+window.PetHost = m => {
+  if (m.type === 'screen') Pet.view(m.value);
+  else if (m.type === 'wantsMouse') html.classList.toggle('pet-hover', m.value && !held);
+  else if (m.type === 'home') { home = true; bottle.classList.remove('out'); label(); }
+};
+const label = () => {
+  const name = window.Characters[who].name;
+  bottle.setAttribute('aria-label', home ? 'Bottle: choose a pet to let out' : `Bottle: send ${name} home`);
+  bottle.title = home ? 'Let a pet out' : `Send ${name} home`;
+  document.querySelectorAll('[data-try]').forEach(b => b.setAttribute('aria-pressed', !home && b.dataset.try === who));
+};
+
+/* ---------- coming out and going home ---------- */
+const letOut = id => {
+  who = id; store.set('bp-who', id); keep.set('bp-hidden', '0');
+  Pet.setup({ character: id }); fill();
+  if (home) { home = false; bottle.classList.add('out'); world(); Pet.comeOut('hello'); }
+  label();
+};
+const sendHome = () => { keep.set('bp-hidden', '1'); Pet.goHome(); };
+const fill = () => bottle.querySelector('.fill').setAttribute('fill', window.Characters[who].smoke || '#19a79a');
+const showPicker = open => {
+  picker.hidden = !open; bottle.setAttribute('aria-expanded', open);
+  if (open) picker.querySelector(`[data-pick="${who}"]`)?.focus();
+};
+bottle.addEventListener('click', () => {
+  if (!picker.hidden) return showPicker(false);
+  if (home) showPicker(true); else sendHome();
+});
+picker.addEventListener('click', e => {
+  const p = e.target.closest('[data-pick]'), en = e.target.closest('[data-energy]');
+  if (p) { showPicker(false); letOut(p.dataset.pick); }
+  if (en) setEnergy(+en.dataset.energy);
+});
+addEventListener('keydown', e => { if (e.key === 'Escape' && !picker.hidden) { showPicker(false); bottle.focus(); } });
+addEventListener('pointerdown', e => { if (!picker.hidden && !e.target.closest('#picker, #bottle')) showPicker(false); });
+const setEnergy = n => {
+  energy = n; keep.set('bp-energy', n); Pet.setup({ energy: n });
+  picker.querySelectorAll('[data-energy]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.energy === n));
+};
+// "Let them out" buttons in Meet the residents.
+document.querySelectorAll('[data-try]').forEach(b => b.addEventListener('click', () => { showPicker(false); letOut(b.dataset.try); }));
+
+/* ---------- picking it up, petting, throwing ---------- */
+addEventListener('pointermove', e => { if (held == null) Pet.mouse(e.clientX, e.clientY, false); }, { passive: true });
+addEventListener('pointerdown', e => {
+  if (home || held != null || e.button > 0 || e.target.closest('#picker, #bottle, .consent')) return;
+  const x = e.clientX, y = e.clientY;
+  Pet.mouse(x, y, true); Pet.down(x, y);
+  if (!Pet.holding()) { Pet.mouse(x, y, false); return; }
+  held = e.pointerId; swallowClick = true; html.classList.add('pet-held'); html.classList.remove('pet-hover');
+  e.preventDefault(); e.stopPropagation();
+}, true);
+addEventListener('touchstart', e => { if (held != null) e.preventDefault(); }, { passive: false, capture: true });   // no scrolling while it's in your hand
+addEventListener('touchmove', e => { if (held != null) e.preventDefault(); }, { passive: false, capture: true });
+const move = e => { if (e.pointerId === held) Pet.mouse(e.clientX, e.clientY, true); };
+const drop = e => {
+  if (e.pointerId !== held) return;
+  held = null; html.classList.remove('pet-held');
+  Pet.up(e.clientX, e.clientY); Pet.mouse(e.pointerType === 'mouse' ? e.clientX : -99, e.pointerType === 'mouse' ? e.clientY : -99, false);
+  setTimeout(() => { swallowClick = false; }, 0);
+};
+addEventListener('pointermove', move, true); addEventListener('pointerup', drop, true); addEventListener('pointercancel', drop, true);
+addEventListener('click', e => { if (swallowClick) { e.preventDefault(); e.stopPropagation(); swallowClick = false; } }, true);   // a pet dropped on a link doesn't follow it
+
+/* ---------- feeding it files ---------- */
+// The pretend files in "Feed it a file": tap one, or drag it onto the pet.
+const near = (x, y) => { const s = Pet.state(); return s.mode === 'ground' && Math.hypot(s.x - x, s.y - 40 - y) < 120; };
+const feed = name => {
+  if (home) { letOut(who); setTimeout(() => Pet.feed(name, false), 1900); return; }
+  Pet.feed(name, false);
+};
+document.querySelectorAll('[data-file]').forEach(chip => {
+  let start = null, ghost = null;
+  chip.addEventListener('pointerdown', e => { start = [e.clientX, e.clientY]; chip.setPointerCapture(e.pointerId); });
+  chip.addEventListener('pointermove', e => {
+    if (!start) return;
+    if (!ghost && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 8) { ghost = chip.cloneNode(true); Object.assign(ghost.style, { position: 'fixed', left: 0, top: 0, zIndex: 80, pointerEvents: 'none', margin: 0 }); document.body.append(ghost); }
+    if (ghost) { ghost.style.transform = `translate(${e.clientX - 40}px,${e.clientY - 20}px)`; Pet.fileNear(near(e.clientX, e.clientY)); }
+  });
+  const end = e => {
+    if (!start) return;
+    const dragged = !!ghost; ghost?.remove(); ghost = null; start = null; Pet.fileNear(false);
+    if (!dragged) { if (e.type === 'pointerup') feed(chip.dataset.file); return; }
+    if (e.type === 'pointerup' && near(e.clientX, e.clientY)) Pet.feed(chip.dataset.file, false);
+  };
+  chip.addEventListener('pointerup', end); chip.addEventListener('pointercancel', end);
+  chip.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); feed(chip.dataset.file); } });
+});
+// A real file dragged in from the desktop. Only its name is read; nothing is opened or uploaded.
+addEventListener('dragover', e => { if (home || !e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); Pet.fileNear(near(e.clientX, e.clientY)); });
+addEventListener('dragleave', e => { if (!e.relatedTarget) Pet.fileNear(false); });
+addEventListener('drop', e => {
+  if (home || !e.dataTransfer?.types.includes('Files')) return;
+  e.preventDefault(); Pet.fileNear(false);
+  const f = e.dataTransfer.items?.[0], entry = f?.webkitGetAsEntry?.(), name = e.dataTransfer.files[0]?.name;
+  if (name && near(e.clientX, e.clientY)) Pet.feed(name, !!entry?.isDirectory);
+});
+
+/* ---------- start ---------- */
+Pet.setup({ energy, size: innerWidth < 600 ? .85 : 1, character: who }); fill();
+picker.querySelectorAll('[data-energy]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.energy === energy));
+world(); label();
+if (keep.get('bp-hidden') !== '1') setTimeout(() => letOut(who), 900);
+}

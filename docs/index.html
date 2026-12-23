@@ -1,52 +1,236 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>Bottle Pet community characters</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Free characters for Bottle Pet, made by the people who use it. Meet them here, then add them to your Mac.">
-<meta property="og:title" content="Bottle Pet community characters"><meta property="og:image" content="https://raw.githubusercontent.com/dojohnso/BottlePet-releases/main/images/hero.png">
-<style>
-:root{color-scheme:light;--ink:#3a1a26;--soft:#6d4a4a;--sand:#fdf1e2;--teal:#0f7d74}
-*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--sand);color:var(--ink);font:17px/1.55 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif}
-a{color:var(--teal)}:focus-visible{outline:3px solid var(--teal);outline-offset:3px;border-radius:6px}
-.wrap{max-width:1120px;margin:auto;padding-inline:max(20px,4vw)}
-header{position:relative;overflow:hidden;background:#ef8259}header svg{position:absolute;inset:0;width:100%;height:calc(100% + 2px)}
-header .wrap{position:relative;padding-block:clamp(48px,8vw,92px) clamp(120px,15vw,170px)}
-h1{font-size:clamp(36px,6vw,60px);line-height:1.05;margin:0 0 14px;max-width:14ch}header p{font-size:20px;margin:0 0 24px;max-width:36ch}
-.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:12px;background:var(--ink);color:#fff;font-weight:650;text-decoration:none}.btn:hover{background:#5a2a3a}
-.btn.light{background:#fff3e6;color:var(--ink)}.btn.light:hover{background:#fff}.row{display:flex;flex-wrap:wrap;gap:12px}
-#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:26px;padding-block:44px}
-article{display:flex;flex-direction:column}.stage{height:270px;border-radius:20px;overflow:hidden}.stage iframe{display:block;width:100%;height:100%;border:0}
-h2{font-size:24px;line-height:1.2;margin:16px 0 2px}article p{margin:0 0 4px}.by{color:var(--soft);font-size:15px}article .btn{align-self:flex-start;margin-top:12px;background:var(--teal)}article .btn:hover{background:#0b625b}
-.how{background:#6a2a3a;color:#fff3e6;padding-block:52px}.how h2{font-size:32px;margin:0 0 10px}.how p{max-width:60ch;margin:0 0 14px}.how a:not(.btn){color:#ffd08a}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:40px}
-footer{padding-block:26px;font-size:15px;color:var(--soft)}
-</style></head><body>
-<header><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef8259"/><stop offset=".8" stop-color="#fccb92"/></linearGradient></defs>
-<rect width="1200" height="420" fill="url(#s)"/><circle cx="900" cy="235" r="105" fill="#ffe6b8"/><path d="M0 300Q240 220 470 290T860 265T1200 290V420H0Z" fill="#e58f63"/><path d="M0 350Q280 260 560 335T1200 315V420H0Z" fill="#b8493f"/><path d="M0 400Q340 340 700 385T1200 370V420H0Z" fill="#fdf1e2"/></svg>
-<div class="wrap"><h1>Community characters</h1><p>Made by people who use Bottle Pet. Free to add to your Mac. Go on, give one a poke.</p>
-<div class="row"><a class="btn" href="https://github.com/dojohnso/BottlePet-releases/releases/latest/download/BottlePet.dmg">Get Bottle Pet</a><a class="btn light" href="#share">Share yours</a></div></div></header>
-<main class="wrap"><div id="list" aria-live="polite"></div><noscript><p>The characters need JavaScript to come alive.</p></noscript></main>
-<section class="how" id="share"><div class="wrap cols"><div><h2>Add one to your Mac</h2><p>Download the character, then double-click the file. Bottle Pet shows you a preview and asks before adding it.</p><p>You need Bottle Pet first. It's free, and works on macOS 13 or later.</p></div>
-<div><h2>Share yours</h2><p>In Bottle Pet, right-click the bottle and choose <b>Character &gt; Share with Community</b>. It copies your character and opens a form to paste it into. You need a free GitHub account.</p><p>Someone checks every character before it appears here.</p><a class="btn light" href="https://github.com/dojohnso/BottlePet-releases/issues/new?template=character.yml">Open the form</a></div></div></section>
-<footer class="wrap"><a href="https://github.com/dojohnso/BottlePet-releases">About Bottle Pet</a> · <a href="https://github.com/dojohnso/BottlePet-releases/issues">Report a problem with a character</a></footer>
-<script>{
-const list = document.querySelector('#list'), grounds = ['#fbc98e', '#dfe6ea', '#f2b8a0', '#cfe3c4', '#e6d9ee', '#ffe3b0'];
-const make = (tag, text, props = {}) => Object.assign(document.createElement(tag), text == null ? {} : { textContent: text }, props);
-// Each character runs in a sandboxed frame of its own, and only while it is on screen.
-const wake = new IntersectionObserver(seen => seen.forEach(({ target, isIntersecting }) => {
-  if (!isIntersecting) return target.replaceChildren();
-  if (target.firstChild) return;
-  const f = make('iframe', null, { title: target.dataset.name + ', moving about', src: 'frame.html' });
-  f.setAttribute('sandbox', 'allow-scripts'); target.append(f);
-}), { rootMargin: '200px' });
-addEventListener('message', async e => {
-  if (e.data?.type !== 'ready') return;
-  const f = [...document.querySelectorAll('iframe')].find(f => f.contentWindow === e.source);
-  if (f) e.source.postMessage({ code: await (await fetch(f.parentNode.dataset.file)).text(), view: 'card' }, '*');
-});
-fetch('characters.json').then(r => r.json()).then(all => list.append(...all.map((ch, i) => {
-  const card = make('article'), stage = make('div', null, { className: 'stage' }), file = `characters/${encodeURIComponent(ch.id)}.bottlepet`;
-  stage.style.background = grounds[i % grounds.length]; Object.assign(stage.dataset, { file, name: ch.name });
-  const get = make('a', 'Download', { className: 'btn', href: file, download: ch.name.replace(/[/:]/g, '-') + '.bottlepet' }); get.setAttribute('aria-label', 'Download ' + ch.name);
-  card.append(stage, make('h2', ch.name), make('p', ch.about), make('p', 'by ' + ch.by, { className: 'by' }), get); wake.observe(stage); return card;
-}))).catch(() => list.append(make('p', 'The characters couldn’t be loaded. Try refreshing the page.')));
-}</script></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bottle Pet: a desktop pet for your Mac that lives in your menu bar</title>
+<meta name="description" content="Bottle Pet is a free desktop pet for macOS. It pours out of a bottle in your menu bar, walks on your Dock, hops between windows, reacts to files and never needs feeding. Try one right here.">
+<link rel="canonical" href="https://bottlepet.app/">
+<meta name="theme-color" content="#ef8259">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bottle Pet">
+<meta property="og:title" content="Bottle Pet: there's a bottle in your menu bar. Something lives in it.">
+<meta property="og:description" content="A free desktop pet for your Mac. It wanders your windows and Dock, reacts to your files, and never sends you a notification.">
+<meta property="og:url" content="https://bottlepet.app/">
+<meta property="og:image" content="https://bottlepet.app/assets/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Bottle Pet characters sitting on windows and walking on the Dock at sunset">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bottle Pet: a desktop pet for your Mac">
+<meta name="twitter:description" content="It lives in a bottle in your menu bar, wanders your windows and Dock, and never needs feeding.">
+<meta name="twitter:image" content="https://bottlepet.app/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="privacy-policy" href="privacy/">
+<link rel="terms-of-service" href="terms/">
+<link rel="preload" as="image" href="assets/img/hero.webp">
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@graph":[
+{"@type":"SoftwareApplication","name":"Bottle Pet","url":"https://bottlepet.app/","applicationCategory":"EntertainmentApplication","operatingSystem":"macOS 13 or later","description":"A desktop pet for macOS that lives in a bottle in the menu bar and wanders around your windows and Dock.","image":"https://bottlepet.app/assets/og.png","downloadUrl":"https://github.com/dojohnso/BottlePet-releases/releases/latest/download/BottlePet.dmg","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Doug Johnson"}},
+{"@type":"WebSite","name":"Bottle Pet","url":"https://bottlepet.app/"},
+{"@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"Is Bottle Pet free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Bottle Pet is free, with no ads and no in-app purchases. Making characters with AI uses your own Claude Code or Claude API key, which is billed by Anthropic, not by Bottle Pet."}},
+{"@type":"Question","name":"Which Macs does it run on?","acceptedAnswer":{"@type":"Answer","text":"Any Mac with macOS 13 Ventura or later, on Apple silicon or Intel."}},
+{"@type":"Question","name":"Is it safe to install?","acceptedAnswer":{"@type":"Answer","text":"The app is signed with an Apple Developer ID and notarized by Apple. It never reads what is inside your windows or files, and it only goes online to check for updates and, if you ask, to make a character with AI."}},
+{"@type":"Question","name":"Will it get in the way of my work?","acceptedAnswer":{"@type":"Answer","text":"No. Clicks pass straight through to your apps everywhere except on the pet itself, it stays off screens showing something full screen, and it goes back into its bottle when you step away."}},
+{"@type":"Question","name":"Does it slow my Mac down or drain the battery?","acceptedAnswer":{"@type":"Answer","text":"It only redraws a small area around the pet, slows down when the pet is resting, and stops completely while it is in the bottle. When the battery is low it gets sleepy."}},
+{"@type":"Question","name":"Are community characters safe?","acceptedAnswer":{"@type":"Answer","text":"Every gallery character is checked by hand. In the app, shared characters are tested in every pose, run without internet access and are refused if their code reaches outside their own drawing."}},
+{"@type":"Question","name":"Is there an iPhone or iPad version?","acceptedAnswer":{"@type":"Answer","text":"It's on the way: a playroom app with a Home Screen widget. Until then, the web playroom on this site works on phones and tablets."}},
+{"@type":"Question","name":"How do I uninstall it?","acceptedAnswer":{"@type":"Answer","text":"Right-click the bottle in the menu bar, choose Quit, then drag Bottle Pet from Applications to the Trash."}}
+]}
+]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="./" aria-label="Bottle Pet home"><svg viewBox="0 0 32 40" aria-hidden="true"><path d="M13 8V15Q13 18 9 21Q4 25 5 31Q6 38 16 38T27 31Q28 25 23 21Q19 18 19 15V8Z" fill="#fff8f0"/><path d="M7 27Q16 23 25 27Q27 37 16 37Q5 37 7 27Z" fill="#19a79a"/><path d="M13 8V15Q13 18 9 21Q4 25 5 31Q6 38 16 38T27 31Q28 25 23 21Q19 18 19 15V8Z" fill="none" stroke="#43202c" stroke-width="1.8" stroke-linejoin="round"/><rect x="13" y="1" width="6" height="7" rx="1.5" fill="#b8703f"/></svg>Bottle Pet</a>
+  <nav aria-label="Main"><a class="opt" href="#residents">Meet them</a><a href="gallery/">Gallery</a><a href="playroom/">Playroom</a><a class="opt" href="#faq">FAQ</a><a class="btn" href="https://github.com/dojohnso/BottlePet-releases/releases/latest/download/BottlePet.dmg">Download</a></nav>
+</div></header>
+
+<main id="main">
+<div class="hero">
+  <svg class="sky" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef8259"/><stop offset=".8" stop-color="#fccb92"/></linearGradient></defs><rect width="1200" height="420" fill="url(#s)"/><circle cx="960" cy="250" r="105" fill="#ffe6b8"/><path d="M0 300Q240 220 470 290T860 265T1200 290V420H0Z" fill="#e58f63"/><path d="M0 350Q280 260 560 335T1200 315V420H0Z" fill="#b8493f"/><path d="M0 400Q340 340 700 385T1200 370V420H0Z" fill="#fdf1e2"/></svg>
+  <div class="wrap">
+    <div>
+      <h1>There's a bottle in your menu bar. Something lives in it.</h1>
+      <p class="lede">Bottle Pet is a little companion for your Mac. It pours out of its bottle, strolls along your Dock, hops between your windows and falls asleep when it feels like it.</p>
+      <div class="row"><a class="btn" data-perch href="https://github.com/dojohnso/BottlePet-releases/releases/latest/download/BottlePet.dmg"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3-2.5.9-1.4 1.3-2.8 1.4-2.8-.1 0-2.4-.9-2.4-3.2zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Download for Mac</a><a class="btn light" href="playroom/">Try the playroom</a></div>
+      <p class="note">Free · macOS 13 or later · Apple silicon and Intel</p>
+      <p class="hint" data-perch>One of them already got out. Give it a poke, pick it up, or throw it.</p>
+    </div>
+    <img class="pic" data-perch src="assets/img/hero.webp" width="1600" height="800" alt="Bottle Pet characters sitting on windows, walking on the Dock and falling through a desert sunset">
+  </div>
+</div>
+
+<section id="about"><div class="wrap split">
+  <div>
+    <h2>It just gets on with its day</h2>
+    <p class="lede">Click the bottle and your pet pours out, looks around and finds something to do. It sits on your windows, rides along when you drag them, and hops from one screen to the next.</p>
+    <p>It never gets hungry, never gets sad that you were busy, and never sends you a notification. It's just nice to have around.</p>
+  </div>
+  <img data-perch class="wide" src="assets/img/demo.gif" width="800" height="420" loading="lazy" alt="The Genie pours out of the bottle, lands on the Dock, hops onto a window, dances with headphones on, cheers, and goes back into the bottle">
+</div></section>
+
+<section id="residents" class="band"><div class="wrap">
+  <h2>Meet the residents</h2>
+  <p class="lede">Each one has its own voice, its own moves and its own opinions about your files. Let one out to try it on this page.</p>
+  <div class="residents">
+    <div class="resident" data-perch><img src="assets/img/genie.webp" width="300" height="300" loading="lazy" alt="Genie, a teal smoke creature"><h3>Genie</h3><p>The original tenant. Mostly smoke, entirely friendly.</p><button class="btn" type="button" data-try="genie" aria-pressed="false">Let Genie out</button></div>
+    <div class="resident" data-perch><img src="assets/img/nisse.webp" width="300" height="300" loading="lazy" alt="Nisse, a gnome with a tall red hat"><h3>Nisse</h3><p>A house gnome of few words. <i>"Hmph. Hello."</i></p><button class="btn" type="button" data-try="nisse" aria-pressed="false">Let Nisse out</button></div>
+    <div class="resident" data-perch><img src="assets/img/orbit.webp" width="300" height="300" loading="lazy" alt="Orbit, a small blue planet with a ring"><h3>Orbit</h3><p>A very small planet with its own moon.</p><button class="btn" type="button" data-try="orbit" aria-pressed="false">Let Orbit out</button></div>
+    <div class="resident" data-perch><img src="assets/img/ember.webp" width="300" height="300" loading="lazy" alt="Ember, a small orange dragon"><h3>Ember</h3><p>A baby dragon. Bites. Maybe.</p><button class="btn" type="button" data-try="ember" aria-pressed="false">Let Ember out</button></div>
+  </div>
+</div></section>
+
+<section id="files"><div class="wrap split">
+  <div>
+    <h2>Feed it a file</h2>
+    <p class="lede">Drop a file on your pet and see what happens. Music gets the headphones out. Code gets the reading glasses. Nobody has ever finished the PDF.</p>
+    <p>Try it here: tap one of these, or drag it onto the pet.</p>
+    <div class="chips">
+      <button class="chip" type="button" data-file="summer-mix.mp3"><b>♪</b>summer-mix.mp3</button>
+      <button class="chip" type="button" data-file="app.js"><b>{}</b>app.js</button>
+      <button class="chip" type="button" data-file="annual-report.pdf"><b>▤</b>annual-report.pdf</button>
+      <button class="chip" type="button" data-file="photos.zip"><b>▣</b>photos.zip</button>
+      <button class="chip" type="button" data-file="cat.jpg"><b>◐</b>cat.jpg</button>
+      <button class="chip" type="button" data-file="installer.pkg"><b>⬡</b>installer.pkg</button>
+    </div>
+    <p class="small muted">On a computer you can also drag a real file from your desktop. The page only reads its name. Nothing is opened or uploaded.</p>
+  </div>
+  <img data-perch class="wide" src="assets/img/reactions.webp" width="1600" height="440" loading="lazy" alt="Five reactions: dancing to an mp3, reading code in glasses, puffing up from a zip, asleep after a PDF, and refusing an installer">
+</div></section>
+
+<section class="band"><div class="wrap split flip">
+  <div>
+    <h2>It's also weirdly useful</h2>
+    <p class="lede">Your pet will carry a file somewhere for you. Pick a favorite folder, another folder, or the Trash.</p>
+    <p>Changed your mind? Undo is in the menu. Files are never overwritten or permanently deleted.</p>
+  </div>
+  <img data-perch class="wide" src="assets/img/move.webp" width="1600" height="560" loading="lazy" alt="An iguana holding a file next to a menu of folders to move it to">
+</div></section>
+
+<section id="create"><div class="wrap split">
+  <div>
+    <h2>Make your own</h2>
+    <p class="lede">Describe a creature and AI will draw it, give it a personality and teach it to walk. Or start from one you have and ask for changes.</p>
+    <p>When you love it, export it as a file and send it to a friend. Herman the iguana and Grumblehum the mossy troll were both made this way.</p>
+    <p class="small muted">Making characters needs <a href="https://claude.com/product/claude-code">Claude Code</a> on your Mac, or your own Claude API key, which is billed to your account. Everything else works without either.</p>
+  </div>
+  <img data-perch class="wide" src="assets/img/create.webp" width="1600" height="560" loading="lazy" alt="Two characters made with AI: Herman the iguana and Grumblehum the mossy troll">
+</div></section>
+
+<section id="community" class="band"><div class="wrap">
+  <h2>Or borrow someone else's</h2>
+  <p class="lede">Characters made by people who use Bottle Pet live in the community gallery, where you can watch them move and give them a poke. Download one, double-click it, and it moves in. No AI needed.</p>
+  <div class="mates" id="mates" aria-live="polite"></div>
+  <div class="row"><a class="btn teal" href="gallery/" data-perch>Visit the gallery</a><a class="btn ghost" href="gallery/#share">Share yours</a></div>
+</div></section>
+
+<section id="ipad" class="dark"><div class="wrap split">
+  <div>
+    <span class="soon">Coming soon</span>
+    <h2>A playroom for iPad and iPhone</h2>
+    <p class="lede">The same characters, in a cosy room of their own. Throw them onto the bed, play ball, bounce them on the trampoline, feed them toys and turn off the lights. With a widget for your Home Screen.</p>
+    <div class="badges"><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3-2.5.9-1.4 1.3-2.8 1.4-2.8-.1 0-2.4-.9-2.4-3.2zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>iPad · coming soon</span><span class="badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.8 1.2 1.8 2.6 3.1 2.6 1.3-.1 1.7-.8 3.3-.8 1.5 0 1.9.8 3.3.8 1.4 0 2.2-1.3 3-2.5.9-1.4 1.3-2.8 1.4-2.8-.1 0-2.4-.9-2.4-3.2zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>iPhone · coming soon</span></div>
+  </div>
+  <div class="card" data-perch style="background:#fff3e6;color:var(--ink)">
+    <h3>Can't wait?</h3>
+    <p class="muted">The playroom already works in your browser, on a computer, a tablet or a phone.</p>
+    <a class="btn teal" href="playroom/">Open the playroom</a>
+  </div>
+</div></section>
+
+<section id="manners"><div class="wrap">
+  <h2>Good manners</h2>
+  <div class="manners">
+    <div class="card" data-perch><h3>Three energy levels</h3><p><i>Chill</i> mostly naps. <i>Hang Out</i> potters about. <i>Bounce Around</i> does what it says.</p></div>
+    <div class="card" data-perch><h3>Pick it up</h3><p>Pet it, poke it, carry it, throw it across the room. It lands on its feet, more or less.</p></div>
+    <div class="card" data-perch><h3>All your screens</h3><p>It hops from one monitor to the next, and stays off any screen that's showing something full screen.</p></div>
+    <div class="card" data-perch><h3>Out of the way</h3><p>Clicks go straight through to your apps, everywhere except on the pet itself.</p></div>
+    <div class="card" data-perch><h3>Knows when to leave</h3><p>Step away for five minutes and it goes home. It comes back when you do.</p></div>
+    <div class="card" data-perch><h3>Cheers your builds</h3><p>Tell it how a command went and it celebrates, or is nice about the other ones.</p></div>
+  </div>
+  <details class="term"><summary>For people who live in Terminal</summary>
+    <p>Your pet can celebrate your builds, and be nice about the other ones:</p>
+    <pre><code>npm run build &amp;&amp; open -g bottlepet://pass || open -g bottlepet://fail</code></pre>
+  </details>
+</div></section>
+
+<section id="private" class="band"><div class="wrap split">
+  <div>
+    <h2>Private by design</h2>
+    <p class="lede">No account, no ads, no tracking. Bottle Pet goes online for two things only.</p>
+    <ul>
+      <li><b>Once a day,</b> to ask GitHub whether there's a new version. You can turn that off.</li>
+      <li><b>When you make a character with AI,</b> to send your description and the character's code to Claude.</li>
+    </ul>
+    <p>It sees where your windows are, so it can stand on them, but not what's in them. When you drop a file, it uses the name and never opens it. <a href="privacy/">Read the privacy policy</a>.</p>
+  </div>
+  <div class="card" id="install" data-perch>
+    <h3>Install it</h3>
+    <ol class="steps">
+      <li><a href="https://github.com/dojohnso/BottlePet-releases/releases/latest/download/BottlePet.dmg">Download Bottle Pet</a> and open the disk image.</li>
+      <li>Drag Bottle Pet into Applications, then open it.</li>
+      <li>Look for the bottle in your menu bar. There's no Dock icon.</li>
+      <li>Right-click the bottle for characters, sizes and everything else.</li>
+    </ol>
+    <p class="small muted">Signed and checked by Apple. New versions and what changed are on the <a href="https://github.com/dojohnso/BottlePet-releases/releases">releases page</a>.</p>
+  </div>
+</div></section>
+
+<section id="faq"><div class="wrap faq">
+  <h2>Questions</h2>
+  <details><summary>Is Bottle Pet free?</summary><p>Yes. No ads and no in-app purchases. Making characters with AI uses your own Claude Code or Claude API key, which Anthropic bills you for, not Bottle Pet.</p></details>
+  <details><summary>Which Macs does it run on?</summary><p>Any Mac with macOS 13 Ventura or later, on Apple silicon or Intel.</p></details>
+  <details><summary>Is it safe to install?</summary><p>The app is signed with an Apple Developer ID and notarized by Apple. It never reads what's inside your windows or files, and it only goes online to check for updates and, if you ask, to make a character with AI.</p></details>
+  <details><summary>Will it get in the way of my work?</summary><p>No. Clicks pass straight through to your apps everywhere except on the pet itself, it stays off screens showing something full screen, and it goes back into its bottle when you step away.</p></details>
+  <details><summary>Does it slow my Mac down or drain the battery?</summary><p>It only redraws a small area around the pet, slows down when the pet is resting, and stops completely while it's in the bottle. When your battery is low, it gets sleepy.</p></details>
+  <details><summary>Are community characters safe?</summary><p>Every character in the gallery is checked by hand before it appears. In the app, a shared character is tested in every pose, runs without internet access and is refused if its code tries to reach outside its own drawing. That's a strong fence, not a guarantee, so only add characters from people you trust.</p></details>
+  <details><summary>Is there an iPhone or iPad version?</summary><p>It's on the way: a playroom app with a Home Screen widget. Until then, the <a href="playroom/">web playroom</a> works on phones and tablets.</p></details>
+  <details><summary>How do I uninstall it?</summary><p>Right-click the bottle in the menu bar, choose Quit, then drag Bottle Pet from Applications to the Trash.</p></details>
+  <details><summary>I found a bug. Where do I report it?</summary><p><a href="https://github.com/dojohnso/BottlePet-releases/issues">Open an issue on GitHub</a>, or email <a href="mailto:doug@djohnson.tech">doug@djohnson.tech</a>.</p></details>
+  <p style="margin-top:34px"><a class="btn" data-perch href="https://github.com/dojohnso/BottlePet-releases/releases/latest/download/BottlePet.dmg">Download Bottle Pet for Mac</a></p>
+</div></section>
+</main>
+
+<footer class="site"><div class="wrap">
+  <span>© 2026 Doug Johnson</span>
+  <nav aria-label="Footer"><a href="gallery/">Gallery</a><a href="playroom/">Playroom</a><a href="https://github.com/dojohnso/BottlePet-releases/releases">Releases</a><a href="https://github.com/dojohnso/BottlePet-releases/issues">Report a bug</a><a href="privacy/">Privacy</a><a href="terms/">Terms</a><button class="link" type="button" data-consent>Cookie settings</button></nav>
+</div></footer>
+
+<!-- The pet that lives on this page. Its code is assets/pet.js (built from the app) and assets/home.js. -->
+<div id="pet" aria-hidden="true"><canvas id="cv"></canvas><div id="say"></div></div>
+<button class="bottle" id="bottle" type="button" aria-controls="picker" aria-expanded="false" aria-label="Bottle"><svg viewBox="0 0 32 40" aria-hidden="true"><path d="M13 8V15Q13 18 9 21Q4 25 5 31Q6 38 16 38T27 31Q28 25 23 21Q19 18 19 15V8Z" fill="#fff8f0cc"/><path class="fill" d="M7 27Q16 23 25 27Q27 37 16 37Q5 37 7 27Z" fill="#19a79a"/><path d="M13 8V15Q13 18 9 21Q4 25 5 31Q6 38 16 38T27 31Q28 25 23 21Q19 18 19 15V8Z" fill="none" stroke="#43202c" stroke-width="1.8" stroke-linejoin="round"/><path d="M11.5 8.5H20.5" stroke="#43202c" stroke-width="2" stroke-linecap="round"/><rect class="cork" x="13" y="1" width="6" height="7" rx="1.5" fill="#b8703f"/></svg></button>
+<div class="picker" id="picker" role="dialog" aria-label="Choose a pet" hidden>
+  <h2>Who's coming out?</h2>
+  <div class="who">
+    <button type="button" data-pick="genie"><img src="assets/img/genie.webp" width="56" height="56" alt="">Genie</button>
+    <button type="button" data-pick="nisse"><img src="assets/img/nisse.webp" width="56" height="56" alt="">Nisse</button>
+    <button type="button" data-pick="orbit"><img src="assets/img/orbit.webp" width="56" height="56" alt="">Orbit</button>
+    <button type="button" data-pick="ember"><img src="assets/img/ember.webp" width="56" height="56" alt="">Ember</button>
+  </div>
+  <div class="energy" role="group" aria-label="Energy"><button type="button" data-energy="0">Chill</button><button type="button" data-energy="1">Hang Out</button><button type="button" data-energy="2">Bounce</button></div>
+  <p>Click the bottle again to send it home.</p>
+</div>
+
+<script>
+// The newest four from the community gallery.
+fetch('characters.json').then(r => r.json()).then(all => {
+  const box = document.getElementById('mates');
+  all.slice(-4).reverse().forEach(c => {
+    const d = Object.assign(document.createElement('a'), { className: 'mate', href: 'gallery/' }); d.style.cssText = 'text-decoration:none;color:inherit';
+    const img = Object.assign(document.createElement('img'), { src: 'characters/' + encodeURIComponent(c.id) + '.png', alt: '', width: 120, height: 120, loading: 'lazy' });
+    d.append(img, Object.assign(document.createElement('b'), { textContent: c.name }), Object.assign(document.createElement('span'), { textContent: c.about }));
+    box.append(d);
+  });
+}).catch(() => {});
+</script>
+<script src="assets/site.js" defer></script>
+<script src="assets/pet.js" defer></script>
+<script src="assets/home.js" defer></script>
+</body>
+</html>
