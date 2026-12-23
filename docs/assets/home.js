@@ -96,9 +96,10 @@ addEventListener('click', e => { if (swallowClick) { e.preventDefault(); e.stopP
 /* ---------- feeding it files ---------- */
 // The pretend files in "Feed it a file": tap one, or drag it onto the pet.
 const near = (x, y) => { const s = Pet.state(); return s.mode === 'ground' && Math.hypot(s.x - x, s.y - 40 - y) < 120; };
-const feed = name => {
-  if (home) { letOut(who); setTimeout(() => Pet.feed(name, false), 1900); return; }
-  Pet.feed(name, false);
+// It can only eat with its feet on something, so wait a moment if it's mid-hop.
+const feed = (name, tries = 0) => {
+  if (home) { letOut(who); return setTimeout(() => feed(name), 1800); }
+  if (Pet.state().mode === 'ground') Pet.feed(name, false); else if (tries < 40) setTimeout(() => feed(name, tries + 1), 100);
 };
 document.querySelectorAll('[data-file]').forEach(chip => {
   let start = null, ghost = null;
