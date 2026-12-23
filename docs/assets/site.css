@@ -144,3 +144,7 @@ html.pet-held,html.pet-held *{cursor:grabbing!important;user-select:none;-webkit
 .picker .energy button{flex:1;border:0;background:none;border-radius:9px;padding:7px 4px;font:inherit;font-size:13px;font-weight:700;color:var(--soft);cursor:pointer}
 .picker .energy button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002}
 .picker p{font-size:13px;color:var(--soft);margin:10px 0 0}
+
+/* the iPad and iPhone "coming soon" band: light, so it doesn't read as the footer */
+section.soonband{background:linear-gradient(135deg,#d9f0ec,#fbe3d3);padding-block:clamp(36px,5vw,60px)}
+.soonband .badge{background:#ffffffb3}
