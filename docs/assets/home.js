@@ -94,30 +94,42 @@ addEventListener('pointermove', move, true); addEventListener('pointerup', drop,
 addEventListener('click', e => { if (swallowClick) { e.preventDefault(); e.stopPropagation(); swallowClick = false; } }, true);   // a pet dropped on a link doesn't follow it
 
 /* ---------- feeding it files ---------- */
-// The pretend files in "Feed it a file": tap one, or drag it onto the pet.
-const near = (x, y) => { const s = Pet.state(); return s.mode === 'ground' && Math.hypot(s.x - x, s.y - 40 - y) < 120; };
-// It can only eat with its feet on something, so wait a moment if it's mid-hop.
-const feed = (name, tries = 0) => {
-  if (home) { letOut(who); return setTimeout(() => feed(name), 1800); }
-  if (Pet.state().mode === 'ground') Pet.feed(name, false); else if (tries < 40) setTimeout(() => feed(name, tries + 1), 100);
+// The pretend files in "Feed it a file": tap one, or drag it onto the pet. The drag is followed on the
+// whole window, not the chip, so a release anywhere ends it and the chip can be dragged again.
+const pet = () => { const s = Pet.state(); return { out: s.mode === 'ground' || s.mode === 'air', x: s.x, y: s.y - 32 * s.size }; };
+const near = (x, y, reach = 150) => { const p = pet(); return p.out && Math.hypot(p.x - x, p.y - y) < reach; };
+let drag = null;
+const endDrag = (e, eat) => {
+  if (!drag) return;
+  const d = drag; drag = null; d.ghost?.remove(); Pet.fileNear(false); document.documentElement.classList.remove('pet-held');
+  removeEventListener('pointermove', dragMove, true); removeEventListener('pointerup', dragUp, true); removeEventListener('pointercancel', dragCancel, true);
+  if (!eat) return;
+  if (!d.ghost) feed(d.chip.dataset.file);   // a tap
+  else if (near(e.clientX, e.clientY)) feed(d.chip.dataset.file);
 };
+const dragMove = e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!drag.ghost && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 8) {
+    drag.ghost = drag.chip.cloneNode(true); drag.ghost.removeAttribute('data-file');
+    Object.assign(drag.ghost.style, { position: 'fixed', left: 0, top: 0, zIndex: 80, pointerEvents: 'none', margin: 0, boxShadow: '0 8px 20px #0003' });
+    document.body.append(drag.ghost); document.documentElement.classList.add('pet-held');
+  }
+  if (drag.ghost) { e.preventDefault(); drag.ghost.style.transform = `translate(${e.clientX - drag.ghost.offsetWidth / 2}px,${e.clientY - drag.ghost.offsetHeight / 2}px)`; Pet.fileNear(near(e.clientX, e.clientY)); }
+};
+const dragUp = e => { if (drag && e.pointerId === drag.id) endDrag(e, true); };
+const dragCancel = e => { if (drag && e.pointerId === drag.id) endDrag(e, false); };
 document.querySelectorAll('[data-file]').forEach(chip => {
-  let start = null, ghost = null;
-  chip.addEventListener('pointerdown', e => { start = [e.clientX, e.clientY]; chip.setPointerCapture(e.pointerId); });
-  chip.addEventListener('pointermove', e => {
-    if (!start) return;
-    if (!ghost && Math.hypot(e.clientX - start[0], e.clientY - start[1]) > 8) { ghost = chip.cloneNode(true); Object.assign(ghost.style, { position: 'fixed', left: 0, top: 0, zIndex: 80, pointerEvents: 'none', margin: 0 }); document.body.append(ghost); }
-    if (ghost) { ghost.style.transform = `translate(${e.clientX - 40}px,${e.clientY - 20}px)`; Pet.fileNear(near(e.clientX, e.clientY)); }
+  chip.addEventListener('dragstart', e => e.preventDefault());
+  chip.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    endDrag(e, false);
+    e.preventDefault();   // no text selection or native drag
+    drag = { chip, id: e.pointerId, x: e.clientX, y: e.clientY, ghost: null };
+    addEventListener('pointermove', dragMove, true); addEventListener('pointerup', dragUp, true); addEventListener('pointercancel', dragCancel, true);
   });
-  const end = e => {
-    if (!start) return;
-    const dragged = !!ghost; ghost?.remove(); ghost = null; start = null; Pet.fileNear(false);
-    if (!dragged) { if (e.type === 'pointerup') feed(chip.dataset.file); return; }
-    if (e.type === 'pointerup' && near(e.clientX, e.clientY)) Pet.feed(chip.dataset.file, false);
-  };
-  chip.addEventListener('pointerup', end); chip.addEventListener('pointercancel', end);
   chip.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); feed(chip.dataset.file); } });
 });
+addEventListener('blur', () => endDrag(null, false));
 // A real file dragged in from the desktop. Only its name is read; nothing is opened or uploaded.
 addEventListener('dragover', e => { if (home || !e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); Pet.fileNear(near(e.clientX, e.clientY)); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) Pet.fileNear(false); });
