@@ -16,7 +16,7 @@
   },
   reactions: {
     audio:  { say: 'Good spin-cycle music.', act: 'dance', secs: 5, fx: 'phones', shower: 'oOo.' },
-    image:  { say: 'Colours held up nicely.', act: 'happy', secs: 4 },
+    image:  { say: 'Colors held up nicely.', act: 'happy', secs: 4 },
     code:   { say: 'Let me rinse these lines.', act: 'chew', secs: 4, fx: 'specs' },
     doc:    { say: 'Long. Like a delicate wash.', act: 'yawn', secs: 3, next: 'sleep' },
     zip:    { say: 'Overloaded the drum...', act: 'wide', secs: 2.6, fx: 'puff' },

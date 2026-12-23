@@ -11,7 +11,7 @@
     petted: ['Yeah. That works.', 'Good vibes.', 'Right there. Nice.'],
     lowBattery: ['Getting cold-blooded here...', 'Need a sunbeam soon.'],
     popped: ['Well. That happened.', 'Back to the branch.'],
-    passed: ['Nice. Go sit in the sun.', 'Smooth. Told you, no rush.', 'Green. My favourite colour.'],
+    passed: ['Nice. Go sit in the sun.', 'Smooth. Told you, no rush.', 'Green. My favorite color.'],
     failed: ['Eh. Shed it, try again.', 'Happens. Warm up, go again.', 'No stress. One more pass.'],
   },
 

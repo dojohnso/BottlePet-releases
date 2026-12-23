@@ -138,7 +138,7 @@ const genie = {
   // next = pose to go into afterwards, spit = throw the file back out.
   reactions: {
     audio:  { say: 'This one slaps.', act: 'dance', secs: 5, fx: 'phones' },
-    image:  { say: 'I can taste the colours.', act: 'happy', secs: 5, fx: 'tint' },
+    image:  { say: 'I can taste the colors.', act: 'happy', secs: 5, fx: 'tint' },
     code:   { say: 'Crunchy. Is that a tab or spaces?', act: 'chew', secs: 4, fx: 'specs' },
     doc:    { say: 'Page 1 of 94…', act: 'yawn', secs: 2, next: 'sleep' },
     zip:    { say: 'Bigger than it looked…', act: 'wide', secs: 2.6, fx: 'puff' },

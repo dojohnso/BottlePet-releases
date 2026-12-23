@@ -22,7 +22,7 @@
     sheet:  { say: 'Numbers. Not my kind of beat.', act: 'yawn', secs: 3, fx: 'specs' },
     video:  { say: 'Is there a soundtrack?', act: 'wide', secs: 4 },
     app:    { say: 'Too fast for me.', act: 'yuck', secs: 2, spit: true },
-    folder: { say: 'A little burrow. Cosy.', act: 'sit', secs: 3 },
+    folder: { say: 'A little burrow. Cozy.', act: 'sit', secs: 3 },
     odd:    { say: 'Hm. Doesn’t hum.', act: 'look', secs: 2.5 },
   },
 
