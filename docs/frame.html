@@ -301,7 +301,7 @@ const portrait = () => {
   ch.draw(g, Custom.pose({ t: 0, lookX: 0 })); return k.toDataURL('image/png');
 };
 addEventListener('message', e => {
-  if (e.source !== parentWindow || typeof e.data?.code !== 'string') return;
+  if (window.origin !== 'null' || e.source !== parentWindow || typeof e.data?.code !== 'string') return;   // only ever inside the sandbox
   view = e.data.view === 'review' ? 'review' : 'card';
   let result;
   try {

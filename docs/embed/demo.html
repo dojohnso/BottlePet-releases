@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sample game</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>body{margin:0;min-height:100vh;background:#eef4ff;color:#21365e;font:600 17px/1.4 ui-rounded,system-ui,sans-serif}header{margin:86px 18px 0;padding:14px 20px;border-radius:14px;background:#cfe0ff;font-size:20px}.card{width:min(300px,64vw);margin:104px auto 0;padding:18px;border-radius:14px;background:#fff;text-align:center}.card p{margin:0 0 12px}button{height:44px;padding:0 18px;border:0;border-radius:10px;background:#3767d6;color:#fff;font:inherit;cursor:pointer}button+button{background:#8a97b4}</style></head><body>
+<header>My game</header><div class="card"><p>Can you win?</p><button onclick="window.BottlePet?.win()">Win</button> <button onclick="window.BottlePet?.lose()">Lose</button></div>
+<script>{
+// Only simple words get through, since they come from the address.
+try { localStorage.removeItem('bottle-pet'); } catch {}
+const q = new URLSearchParams(location.search), s = document.createElement('script'); s.src = 'v1.js'; s.dataset.standOn = 'header, .card';
+for (const k of ['pet', 'size', 'energy', 'corner', 'start']) { const v = q.get(k); if (v && /^[a-z0-9.-]{1,40}$/.test(v)) s.dataset[k] = v; }
+document.body.append(s);
+}</script></body></html>
