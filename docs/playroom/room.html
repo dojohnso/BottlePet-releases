@@ -33,10 +33,15 @@ dialog{border:0;border-radius:24px;padding:24px;background:#fff8f0;color:var(--i
 #clock{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:max(16px,calc(env(safe-area-inset-top,0px) + 8px));z-index:45;height:46px;padding:0 18px;border-radius:23px;background:var(--ink);color:#fff;font-size:18px;font-variant-numeric:tabular-nums}
 #times{width:440px;max-width:92vw}#times h2{margin:0 0 6px;font-size:22px}#times h3{margin:18px 0 8px;font-size:18px}#times small{display:block;font-size:14px;font-weight:500}#times div{display:flex;gap:8px;justify-content:center}#times div button{min-width:0;flex:1;margin:0;height:58px;font-size:20px;line-height:1}#times div button small{font-size:12px}#times>form>button{margin-top:20px;background:none}
 dialog{max-height:94vh;overflow:auto}
+/* near the top, so the keyboard doesn't cover it */
+#who{margin-top:max(24px,calc(env(safe-area-inset-top,0px) + 12px));width:340px;padding:18px 22px}#who img{display:block;width:84px;height:84px;margin:0 auto 4px}#who label{display:block;font-size:14px;margin-bottom:4px}
+#who input{box-sizing:border-box;width:100%;height:50px;border:2px solid #d9b98f;border-radius:14px;padding:0 14px;background:#fff;color:var(--ink);font:inherit;font-size:20px;text-align:center;user-select:text;-webkit-user-select:text}#who input:focus{outline:0;border-color:#128c81}
+#who div{display:flex;flex-direction:row-reverse;gap:10px;margin-top:14px}#who div button{flex:1;min-width:0;margin:0}#who .go{background:#128c81}#who .out{margin:10px 0 0;width:100%;height:44px;background:none;color:#b03a26}
 /* a phone on its side: a slimmer tray, and the timer choices next to each other */
 @media(orientation:landscape) and (max-height:500px){
 #tray{height:calc(66px + env(safe-area-inset-bottom,0px));gap:2px}#tray button{height:60px;min-width:64px;font-size:11px;gap:0;border-radius:12px}#tray svg,#tray img{width:36px;height:36px}#tray hr{height:40px}
 #undo{height:42px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}#say{font-size:15px;padding:5px 11px}#clock{height:38px;font-size:16px;padding:0 15px}
+#who{width:420px;padding:12px 18px;margin-top:10px}#who img{display:none}#who div button,#who input{height:44px}#who div{margin-top:10px}#who .out{margin-top:4px;height:36px}
 #times{width:640px;padding:18px 22px}#times form{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}#times h2,#times>form>button{grid-column:1/-1}#times h3{margin-top:8px;grid-row:2}#times form>div{grid-row:3}#times>form>button{margin:12px auto 0;height:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
@@ -52,6 +57,7 @@ dialog{max-height:94vh;overflow:auto}
 <nav id="tray" aria-label="Toys and characters"></nav>
 <input id="pick" type="file" multiple hidden>
 <dialog id="ask"><form method="dialog"><p></p><button value="no" autofocus>Keep</button><button value="yes" class="go">Remove</button></form></dialog>
+<dialog id="who"><form method="dialog"><img alt=""><label for="called">Name</label><input id="called" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div><button value="save" class="go">Save</button><button value="" autofocus>Cancel</button></div><button value="remove" class="out">Remove from the playroom</button></form></dialog>
 <dialog id="times"><form method="dialog"><h2>Set a timer</h2><h3>Nap <small>The pet sleeps too</small></h3><div data-kind="nap"></div><h3>Homework <small>The pet reads quietly</small></h3><div data-kind="homework"></div><button value="">Cancel</button></form></dialog>
 <button id="clock" hidden></button>
 <button id="undo" hidden>Undo move</button>
@@ -1532,11 +1538,25 @@ const tellWidget = () => {
 };
 const choose = id => { saved.who = id; keep(); Pet.setup({ character: id }); $('#fill').setAttribute('fill', window.Characters[id].smoke); tray.querySelectorAll('[data-who]').forEach(o => o.setAttribute('aria-pressed', o.dataset.who === id)); tellWidget(); };
 const ask = (question, yes, then) => { const box = $('#ask'); box.querySelector('p').textContent = question; box.querySelector('.go').textContent = yes; box.returnValue = ''; box.showModal(); box.onclose = () => { if (box.returnValue === 'yes') then(); }; };
+// Anyone can be given another name. It's kept here, so the character's own file and name stay as they were.
+const callBy = id => { const ch = window.Characters[id]; ch.born ??= ch.name; ch.name = saved.names?.[id] || ch.born; };
+const meet = id => {
+  const ch = window.Characters[id], box = $('#who'), field = $('#called'); box.querySelector('img').src = picture(ch, {}); field.value = ch.name; field.placeholder = ch.born;
+  box.querySelector('.out').hidden = !saved.mine?.[id]; box.returnValue = ''; box.showModal();
+  box.onclose = () => {
+    field.blur(); scrollTo(0, 0);   // the keyboard can leave the page pushed up
+    if (box.returnValue === 'remove') return farewell(id); if (box.returnValue !== 'save') return;
+    const name = field.value.trim().replace(/\s+/g, ' ').slice(0, 20), was = ch.name; saved.names ??= {};
+    if (name && name !== ch.born) saved.names[id] = name; else delete saved.names[id];   // left empty, it gets its own name back
+    keep(); callBy(id); if (ch.name === was) return;
+    const x = tray.scrollLeft; drawTray(); tray.scrollLeft = x; if (saved.who === id) tellWidget(); note(`Say hello to ${ch.name}!`);
+  };
+};
 // Only characters you added can be removed. The .bottlepet file they came from isn't touched.
 const farewell = id => {
   const ch = window.Characters[id];
   ask(`Remove ${ch.name} from the playroom?`, 'Remove', () => {
-    stop(); if (saved.who === id) choose('genie'); Pet.remove(id); delete saved.mine[id]; keep(); drawTray(); note(`${ch.name} moved out. Add the file again to bring them back.`);
+    stop(); if (saved.who === id) choose('genie'); Pet.remove(id); delete saved.mine[id]; delete saved.names?.[id]; keep(); drawTray(); note(`${ch.name} moved out. Add the file again to bring them back.`);
   });
 };
 const button = (label, inner, pressed) => { const b = document.createElement('button'); b.innerHTML = inner; b.append(label); if (pressed != null) b.setAttribute('aria-pressed', pressed); return b; };
@@ -1563,11 +1583,10 @@ const drawTray = () => {
     const b = button(ch.name, portrait(ch), id === saved.who); tray.append(b);
     b.dataset.who = id; let wait = 0, asked = false;
     b.onclick = () => { if (asked) { asked = false; return; } choose(id); if (home) Pet.comeOut('hello'); };
-    if (saved.mine?.[id]) {
-      b.onpointerdown = () => { asked = false; clearTimeout(wait); wait = setTimeout(() => { asked = true; farewell(id); }, 600); };
-      b.onpointerup = b.onpointercancel = b.onpointerleave = () => clearTimeout(wait);
-      b.oncontextmenu = e => { e.preventDefault(); clearTimeout(wait); if (!$('#ask').open) farewell(id); };
-    }
+    // Hold for its name.
+    b.onpointerdown = () => { asked = false; clearTimeout(wait); wait = setTimeout(() => { asked = true; meet(id); }, 600); };
+    b.onpointerup = b.onpointercancel = b.onpointerleave = () => clearTimeout(wait);
+    b.oncontextmenu = e => { e.preventDefault(); clearTimeout(wait); if (!$('#who').open) meet(id); };
   }
   const add = button('Add', S('<circle cx="24" cy="24" r="17" fill="#fff"/><path d="M24 16V32M16 24H32"/>')); add.setAttribute('aria-label', 'Add a character file'); add.onclick = () => inApp ? native('pick') : $('#pick').click(); tray.append(add);
   const when = button('Timer', S('<circle cx="24" cy="26" r="16" fill="#fff3e3"/><path d="M24 16V26L31 30M19 5H29M24 5V10"/>')); when.onclick = () => saved.timer ? askStop() : $('#times').showModal(); tray.append(when);
@@ -1618,13 +1637,14 @@ const addCharacter = (id, source) => {
 };
 const takeIn = (name, code) => {
     try { const id = 'my-' + Date.now() + Math.random().toString(36).slice(2, 6); addCharacter(id, code); const twin = Object.keys(saved.mine || {}).find(k => saved.mine[k] === code); if (twin) { Pet.remove(id); choose(twin); return note(window.Characters[twin].name + ' already lives here.'); }
-      (saved.mine ??= {})[id] = code; choose(id); drawTray(); note(window.Characters[id].name + ' moved in! Hold their picture to remove them.'); if (home) Pet.comeOut('hello'); }
+      (saved.mine ??= {})[id] = code; callBy(id); choose(id); drawTray(); note(window.Characters[id].name + ' moved in! Hold their picture to rename or remove them.'); if (home) Pet.comeOut('hello'); }
     catch (error) { note(`${name} couldn’t be added. ${error.message}`); }
 };
 $('#pick').onchange = async e => { for (const f of [...e.target.files]) takeIn(f.name, await f.text()); e.target.value = ''; };
 
 /* ---------- start ---------- */
 for (const [id, code] of Object.entries(saved.mine || {})) try { addCharacter(id, code); } catch {}
+for (const id in window.Characters) callBy(id);
 if (!window.Characters[saved.who]) saved.who = 'genie';
 Pet.setup({ energy: 1, character: saved.who }); $('#fill').setAttribute('fill', window.Characters[saved.who].smoke);
 drawTray(); layout(); addEventListener('resize', layout); requestAnimationFrame(roll);
