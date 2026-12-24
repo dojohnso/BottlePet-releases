@@ -29,13 +29,14 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 .carry{position:fixed;left:0;top:0;width:64px;height:64px;z-index:60;pointer-events:none}.carry svg{width:100%;height:100%}
 #note{position:fixed;left:50%;top:max(18px,calc(env(safe-area-inset-top,0px) + 8px));transform:translateX(-50%);z-index:70;background:var(--ink);color:#fff;border-radius:14px;padding:10px 18px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}#note.on{opacity:1}
 dialog{border:0;border-radius:24px;padding:24px;background:#fff8f0;color:var(--ink);box-shadow:0 20px 60px #43202c80;max-width:min(360px,88vw);text-align:center;font-size:18px}dialog::backdrop{background:#43202c80}dialog p{margin:0 0 20px}dialog button{min-width:120px;height:50px;border-radius:14px;margin:0 5px;background:#f3dfc6;font-size:17px}dialog .go{background:#c4452f;color:#fff}
+#undo{position:fixed;left:50%;translate:-50% 0;bottom:calc(110px + env(safe-area-inset-bottom,0px));z-index:46;height:48px;padding:0 24px;border-radius:24px;background:#fff8f0;color:var(--ink);font-size:18px;box-shadow:0 8px 26px #43202c60}
 #clock{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:max(16px,calc(env(safe-area-inset-top,0px) + 8px));z-index:45;height:46px;padding:0 18px;border-radius:23px;background:var(--ink);color:#fff;font-size:18px;font-variant-numeric:tabular-nums}
 #times{width:440px;max-width:92vw}#times h2{margin:0 0 6px;font-size:22px}#times h3{margin:18px 0 8px;font-size:18px}#times small{display:block;font-size:14px;font-weight:500}#times div{display:flex;gap:8px;justify-content:center}#times div button{min-width:0;flex:1;margin:0;height:58px;font-size:20px;line-height:1}#times div button small{font-size:12px}#times>form>button{margin-top:20px;background:none}
 dialog{max-height:94vh;overflow:auto}
 /* a phone on its side: a slimmer tray, and the timer choices next to each other */
 @media(orientation:landscape) and (max-height:500px){
 #tray{height:calc(66px + env(safe-area-inset-bottom,0px));gap:2px}#tray button{height:60px;min-width:64px;font-size:11px;gap:0;border-radius:12px}#tray svg,#tray img{width:36px;height:36px}#tray hr{height:40px}
-#say{font-size:15px;padding:5px 11px}#clock{height:38px;font-size:16px;padding:0 15px}
+#undo{height:42px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}#say{font-size:15px;padding:5px 11px}#clock{height:38px;font-size:16px;padding:0 15px}
 #times{width:640px;padding:18px 22px}#times form{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}#times h2,#times>form>button{grid-column:1/-1}#times h3{margin-top:8px;grid-row:2}#times form>div{grid-row:3}#times>form>button{margin:12px auto 0;height:44px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
@@ -53,6 +54,7 @@ dialog{max-height:94vh;overflow:auto}
 <dialog id="ask"><form method="dialog"><p></p><button value="no" autofocus>Keep</button><button value="yes" class="go">Remove</button></form></dialog>
 <dialog id="times"><form method="dialog"><h2>Set a timer</h2><h3>Nap <small>The pet sleeps too</small></h3><div data-kind="nap"></div><h3>Homework <small>The pet reads quietly</small></h3><div data-kind="homework"></div><button value="">Cancel</button></form></dialog>
 <button id="clock" hidden></button>
+<button id="undo" hidden>Undo move</button>
 <div id="note" role="status"></div>
 
 <script>
@@ -1271,6 +1273,18 @@ room.addEventListener('pointerdown', e => {   // the pet comes before the furnit
 room.addEventListener('pointermove', e => { if (touching == null && !e.buttons) Pet.mouse(e.clientX, e.clientY, false); });
 $('#back').addEventListener('pointerdown', e => { lightsOn(); Pet.come(...at(e)); });
 
+// Furniture is easy to move by accident, so each move can be undone for a few seconds.
+let undoWait = 0;
+const offerUndo = (key, id, before) => {
+  const b = $('#undo'); b.hidden = false; clearTimeout(undoWait); undoWait = setTimeout(() => b.hidden = true, 7000);
+  b.onclick = () => { b.hidden = true; clearTimeout(undoWait); if (before) saved.spots[key][id] = before; else delete saved.spots[key][id]; keep(); layout(); sound.pop(); };
+};
+// Furniture and toys go back to how they were on the first day. Characters, sound and a running timer stay.
+const resetRoom = () => {
+  stop(); $('#undo').hidden = true; saved.spots = {}; saved.out = ['ball']; keep(); opened = false; if (saved.timer?.kind !== 'nap') lightsOn();
+  for (const id in toys) { toys[id].el.remove(); delete toys[id]; }
+  layout(); if (!home) Pet.come(W * .5, floor); note('Everything’s back in its place.');
+};
 // Drag furniture about, with the pet still on it. A tap calls the pet over instead.
 const hold = (t, key) => t.el.addEventListener('pointerdown', e => {
   const [sx, sy] = at(e), ox = t.x, oy = t.y; let far = false; t.el.setPointerCapture(e.pointerId);
@@ -1282,7 +1296,7 @@ const hold = (t, key) => t.el.addEventListener('pointerdown', e => {
   t.el.onpointerup = t.el.onpointercancel = m => {
     t.el.onpointermove = t.el.onpointerup = t.el.onpointercancel = null; things.toybox?.el.classList.remove('over');
     if (far && t.id === 'tramp' && overChest(m.clientX, m.clientY)) putAway('tramp');
-    else if (far) { saved.spots[key][t.id] = [(t.x + t.w / 2) / W, t.y / H]; keep(); }
+    else if (far) { offerUndo(key, t.id, saved.spots[key][t.id]); saved.spots[key][t.id] = [(t.x + t.w / 2) / W, t.y / H]; keep(); }
     else if (t.id === 'lamp') lights(!dark); else if (t.id === 'toybox' && m.type === 'pointerup') { t.el.classList.remove('hint'); openChest(!opened); } else if (m.type === 'pointerup') { lightsOn(); Pet.come(sx, t.y + t.f.top * u); }
   };
 });
@@ -1557,6 +1571,7 @@ const drawTray = () => {
   }
   const add = button('Add', S('<circle cx="24" cy="24" r="17" fill="#fff"/><path d="M24 16V32M16 24H32"/>')); add.setAttribute('aria-label', 'Add a character file'); add.onclick = () => inApp ? native('pick') : $('#pick').click(); tray.append(add);
   const when = button('Timer', S('<circle cx="24" cy="26" r="16" fill="#fff3e3"/><path d="M24 16V26L31 30M19 5H29M24 5V10"/>')); when.onclick = () => saved.timer ? askStop() : $('#times').showModal(); tray.append(when);
+  const again = button('Reset', S('<path d="M12 16A15 15 0 1 1 9 27" fill="none" stroke="#43202c" stroke-width="4" stroke-linecap="round"/><path d="M10 6V18H22Z" fill="#d9573f"/>')); again.setAttribute('aria-label', 'Reset the room'); again.onclick = () => ask('Put the furniture and toys back where they started?', 'Reset', resetRoom); tray.append(again);
   const speaker = () => S(`<path d="M8 19H15L25 10V38L15 29H8Z" fill="#8fd8cc"/>${saved.quiet ? '<path d="M32 19L42 29M42 19L32 29"/>' : '<path d="M31 18Q35 24 31 30M36 13Q43 24 36 35"/>'}`);
   const hear = button('Sound', speaker(), !saved.quiet); hear.classList.add('plain'); hear.onclick = () => { saved.quiet = !saved.quiet; keep(); hear.innerHTML = speaker(); hear.append('Sound'); hear.setAttribute('aria-pressed', !saved.quiet); sound.pop(); }; tray.append(hear);
 };
