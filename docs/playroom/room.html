@@ -773,7 +773,9 @@ const act = (a, secs) => { P.act = a; P.t = secs; };
 const float = (ch, n = 1, col = '#fff') => {
   const s = wanted(), layer = getComputedStyle(cv).zIndex;
   for (let i = 0; i < n; i++) {
-    const x = P.x - s.x + (R() - .5) * 44 * S.size, y = P.y - s.y - 55 * S.size, dx = (R() - .5) * 98, dy = -56 - R() * 84, e = document.createElement('div');
+    const x = P.x - s.x + (R() - .5) * 44 * S.size, y = P.y - s.y - 55 * S.size, dx = (R() - .5) * 98, dy = -56 - R() * 84;
+    if (window.PetFloat) { window.PetFloat({ ch, col, x, y, dx, dy }); continue; }   // on other people's websites the page shows them
+    const e = document.createElement('div');
     e.className = 'float'; e.textContent = ch; e.setAttribute('aria-hidden', 'true');
     e.style.cssText = `position:fixed;left:0;top:0;z-index:${layer};pointer-events:none;font:700 20px/24px system-ui;color:${col};-webkit-text-stroke:3px #3b2230;paint-order:stroke fill`;
     cv.after(e);

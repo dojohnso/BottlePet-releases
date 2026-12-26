@@ -1,0 +1,11 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Phone test</title>
+<style>
+/* The way Bluedle is laid out on iPhone: the page is locked and a panel inside it scrolls. */
+html{height:-webkit-fill-available}body{margin:0;width:100%;position:fixed;overflow:hidden;font:17px/1.5 system-ui;color:#222}
+#root{overflow-y:auto;height:100vh}@supports(-webkit-touch-callout:none){#root{height:-webkit-fill-available}}
+p{margin:0;padding:16px 20px}p:nth-child(odd){background:#e3f1ff}#card{position:sticky;top:180px;margin:0 24px;padding:14px;border-radius:14px;background:#ffcf5c;text-align:center;font-weight:600}
+</style></head><body><div id="root"><p style="padding-top:60px"><b>Swipe up and down, all over the screen.</b> Then pick Murphy up and throw him.</p></div>
+<script>
+const root = document.getElementById('root'); root.insertAdjacentHTML('beforeend', '<div id="card">Not scrolled yet</div>' + Array.from({ length: 50 }, (_, i) => `<p>Line ${i + 1}</p>`).join(''));
+root.addEventListener('scroll', () => { if (root.scrollTop > 40) document.getElementById('card').textContent = 'It scrolls ✓'; });
+</script><script src="../v1.js" data-pet="murphy" data-stand-on="#card" data-iphone="try" defer></script></body></html>
