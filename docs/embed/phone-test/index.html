@@ -8,4 +8,4 @@ p{margin:0;padding:16px 20px}p:nth-child(odd){background:#e3f1ff}#card{position:
 <script>
 const root = document.getElementById('root'); root.insertAdjacentHTML('beforeend', '<div id="card">Not scrolled yet</div>' + Array.from({ length: 50 }, (_, i) => `<p>Line ${i + 1}</p>`).join(''));
 root.addEventListener('scroll', () => { if (root.scrollTop > 40) document.getElementById('card').textContent = 'It scrolls ✓'; });
-</script><script src="../v1.js" data-pet="murphy" data-stand-on="#card" data-iphone="try" defer></script></body></html>
+</script><script src="../v1.js" data-pet="murphy" data-stand-on="#card" defer></script></body></html>

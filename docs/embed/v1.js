@@ -16,8 +16,6 @@
 (() => {
   const me = document.currentScript;
   if (window.BottlePet || !me) return;
-  // On iPhone and iPad the frame can swallow swipes, so a page that scrolls inside a panel gets stuck. Until that's solved the pet stays away there.
-  if (window.CSS?.supports?.('-webkit-touch-callout', 'none') && me.dataset.iphone !== 'try') { const no = () => {}; window.BottlePet = { out: no, home: no, say: no, win: no, lose: no, remove: no }; return; }
   const o = me.dataset, base = new URL('.', me.src), BUILT_IN = ['genie', 'nisse', 'orbit', 'ember'], small = innerWidth < 640;
   const size = Math.min(1.6, Math.max(.5, parseFloat(o.size) || (small ? .8 : 1))), energy = { chill: 0, normal: 1, bouncy: 2 }[o.energy] ?? 1, left = o.corner === 'left';
   const store = { get: () => { try { return localStorage.getItem('bottle-pet'); } catch { return null; } }, set: v => { try { localStorage.setItem('bottle-pet', v); } catch {} } };
