@@ -56,10 +56,21 @@
   let mouse = null;
   const onMove = e => {
     if (home || held != null || e.pointerType === 'touch') return;
-    if (!mouse) requestAnimationFrame(() => { send('mouse', { ...mouse, btn: false }); mouse = null; });
+    if (!mouse) requestAnimationFrame(() => { if (mouse && held == null) send('mouse', { ...mouse, btn: false }); mouse = null; });   // never after a press: it would read as letting go
     mouse = { x: e.clientX, y: e.clientY }; frame.style.opacity = yielding && near(e) ? .4 : 1;   // see-through, so you can read what's behind it
   };
   const onPress = e => { if (yielding && near(e) && !e.composedPath().includes(host)) send('scoot', { w: innerWidth }); };
+
+  /* ---------- picking it up ---------- */
+  // Browsers don't always say when a press ends, and a pet that's still "held" can't be touched again. So anything that could mean the end counts as one.
+  let at = null;
+  const drop = () => { if (held == null) return; held = null; handle.classList.remove('held'); send('up', at); shade(); };
+  const grab = e => {
+    if (e.button > 0 || e.ctrlKey || (held != null && !e.isPrimary)) return; drop(); e.preventDefault();
+    held = e.pointerId; mouse = null; at = { x: e.clientX, y: e.clientY }; handle.classList.add('held'); send('down', at); try { handle.setPointerCapture(held); } catch {}
+  };
+  const drag = e => { if (held == null || e.pointerId !== held) return; if (e.pointerType === 'mouse' && !(e.buttons & 1)) return drop(); at = { x: e.clientX, y: e.clientY }; send('mouse', { ...at, btn: true }); };
+  const letGo = e => { if (held == null || e.pointerId !== held) return; if (e.type === 'pointerup') at = { x: e.clientX, y: e.clientY }; drop(); };
 
   /* ---------- the bottle ---------- */
   const label = () => {
@@ -90,10 +101,9 @@
     menu.querySelector('button').addEventListener('click', () => { open(false); if (home) { store.set('out'); out(); } else { store.set('in'); goHome(); } });
     for (const type of ['keydown', 'keyup', 'keypress']) host.addEventListener(type, e => { if (type === 'keydown' && e.key === 'Escape') open(false); e.stopPropagation(); });   // so games don't take them as moves
 
-    handle.addEventListener('pointerdown', e => { if (e.button > 0 || held != null) return; e.preventDefault(); held = e.pointerId; handle.setPointerCapture(held); handle.classList.add('held'); send('down', { x: e.clientX, y: e.clientY }); });
-    handle.addEventListener('pointermove', e => { if (e.pointerId === held) send('mouse', { x: e.clientX, y: e.clientY, btn: true }); });
-    const drop = e => { if (e.pointerId !== held) return; held = null; handle.classList.remove('held'); send('up', { x: e.clientX, y: e.clientY }); };
-    handle.addEventListener('pointerup', drop); handle.addEventListener('pointercancel', drop);
+    handle.addEventListener('pointerdown', grab); handle.addEventListener('lostpointercapture', letGo); handle.addEventListener('dragstart', e => e.preventDefault());
+    addEventListener('pointermove', drag, true); for (const type of ['pointerup', 'pointercancel']) addEventListener(type, letGo, true);
+    addEventListener('contextmenu', drop, true); addEventListener('blur', drop); document.addEventListener('visibilitychange', drop);
     document.body.append(host); label();
     addEventListener('message', hear); addEventListener('pointermove', onMove, { passive: true }); addEventListener('pointerdown', onPress, { passive: true, capture: true });
     addEventListener('pointerdown', e => { if (!menu.hidden && !e.composedPath().includes(host)) open(false); }, { passive: true });
@@ -115,14 +125,14 @@
     if (type === 'loaded') load();
     else if (type === 'broken') { warn(`this character doesn’t work: ${value}`); send('pick', 'genie'); }
     else if (type === 'state') { const { x, y, mode } = value || {}; if (Number.isFinite(x) && Number.isFinite(y)) { pos = { x, y, mode }; shade(); } }
-    else if (type === 'home') { home = true; pos = null; handle.style.display = 'none'; label(); if (wanted) wanted = false; }
+    else if (type === 'home') { home = true; pos = null; held = null; handle.classList.remove('held'); handle.style.display = 'none'; label(); if (wanted) wanted = false; }
     else if (type === 'ready' && !ready) {
       ready = true; name = String(value?.name || 'the pet').slice(0, 20); if (/^#[0-9a-f]{6}$/i.test(value?.smoke)) bottle.querySelector('.fill').setAttribute('fill', value.smoke); label();
       const before = store.get(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
       if (wanted || before === 'out' || (before !== 'in' && o.start !== 'in' && !calm)) setTimeout(out, 900);
     }
   };
-  const remove = () => { gone = true; clearInterval(timer); removeEventListener('message', hear); removeEventListener('pointermove', onMove); removeEventListener('scroll', soon, true); removeEventListener('resize', soon); host?.remove(); };
+  const remove = () => { gone = true; clearInterval(timer); removeEventListener('message', hear); held = null; removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onPress, true); removeEventListener('scroll', soon, true); removeEventListener('resize', soon); host?.remove(); };
 
   window.BottlePet = { out, home: goHome, say: text => { if (!home) send('say', String(text)); }, win: () => { if (!home) send('news', true); }, lose: () => { if (!home) send('news', false); }, remove };
   if (document.body && document.readyState !== 'loading') build(); else addEventListener('DOMContentLoaded', build, { once: true });
