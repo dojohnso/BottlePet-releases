@@ -1800,7 +1800,7 @@ const build = recipe => {
 const makeRoom = (r, slot) => {
   const p = r.p; if (p[slot] === 'none') return r;
   if (slot === 'mouth' && noses[p.nose].beak) p.nose = 'none'; if (slot === 'hands' && arms[p.arms].whole) p.arms = 'stub'; if (slot === 'feet' && legs[p.legs].float) p.legs = 'stub';
-  if (slot === 'hair' && hairs[p.hair].tall && !['none', 'halo', 'bow', 'flower', 'duck'].includes(p.hat)) p.hat = 'none'; if ((slot === 'eyes' || slot === 'count') && p.specs !== 'none') p.specs = 'none'; if (slot === 'arms' && arms[p.arms].whole) p.hands = 'mitten';
+  if (slot === 'hair' && hairs[p.hair].tall && !['none', 'halo', 'bow', 'flower', 'duck'].includes(p.hat)) p.hat = 'none'; if ((slot === 'eyes' || slot === 'count') && p.specs !== 'none') p.specs = 'none'; if (slot === 'arms' && arms[p.arms].whole) p.hands = 'mitten'; if (slot === 'horns' && horns[p.horns].mid && !['halo', 'bow', 'flower', 'bowl'].includes(p.hat)) p.hat = 'none';
   if ((slot === 'neck' || slot === 'mouth') && p.beard === 'full') p.beard = 'none';
   return r;
 };
@@ -1829,11 +1829,11 @@ const nameOne = () => one(NAMES[0]) + one(NAMES[1]) + (chance(.12) ? one([' the 
 
 /* ================= gifts: parts you find by playing. Everything else is there from the start ================= */
 const packs = [
-  ['Sweet tooth', ['held:lolly', 'held:ice', 'hair:curl']], ['Under the sea', ['tail:fish', 'ears:fins', 'hands:webbed']], ['Party time', ['hat:party', 'held:balloon', 'specs:star']], ['On the farm', ['nose:pig', 'ears:cow', 'tail:pig']],
+  ['Sweet tooth', ['held:lolly', 'cheeks:heart', 'hair:curl']], ['Under the sea', ['tail:fish', 'ears:fins', 'hands:webbed']], ['Party time', ['hat:party', 'held:balloon', 'specs:star']], ['On the farm', ['nose:pig', 'ears:cow', 'tail:pig']],
   ['Dragon', ['back:bat', 'tail:dragon', 'horns:dragon']], ['Spooky', ['body:ghost', 'mouth:fangs', 'hat:witch']], ['Bright garden', ['ears:petals', 'hair:sprout', 'hat:flower']], ['Outer space', ['outfit:space', 'hat:bowl', 'head:alien', 'eyes:star']],
   ['Wizard', ['hat:wizard', 'held:wand', 'skin:stars']], ['Robot workshop', ['eyes:robot', 'arms:robot', 'legs:robot', 'mouth:robot']], ['Pirate ship', ['hat:pirate', 'specs:patch', 'neck:bandana']], ['Unicorn', ['horns:unicorn', 'skin:rainbow', 'feet:hoof']],
   ['Bug hunt', ['back:butterfly', 'horns:antenna', 'legs:many']], ['Superhero', ['outfit:hero', 'specs:hero', 'back:cape']], ['Royal', ['hat:crown', 'neck:ruff', 'specs:mono']], ['Crab', ['hands:crab', 'count:stalks', 'back:shell']],
-  ['Lion', ['hair:mane', 'mouth:zigzag', 'feet:claws']], ['Rock star', ['hair:mohawk', 'specs:shades', 'feet:skate']], ['Octopus', ['arms:tentacle', 'hands:sucker', 'head:cloud']], ['Fairy tale', ['back:fairy', 'ears:elf', 'outfit:tutu']],
+  ['Lion', ['hair:mane', 'mouth:zigzag', 'feet:claws']], ['Rock star', ['hair:mohawk', 'specs:shades', 'feet:skate']], ['Octopus', ['arms:tentacle', 'eyes:goat', 'head:cloud']], ['Fairy tale', ['back:fairy', 'ears:elf', 'outfit:tutu']],
   ['On wheels', ['legs:wheel', 'held:flag', 'specs:goggles']], ['Woodland', ['horns:antler', 'tail:skunk', 'ears:lynx']], ['Boing', ['legs:spring', 'arms:spring', 'hat:prop']], ['Snail trail', ['back:snail', 'horns:moth', 'cheeks:swirl']],
   ['Volcano', ['hair:flame', 'tail:scorpion', 'back:spikes']], ['Treasure', ['head:gem', 'neck:medal', 'eyes:sparkle']], ['Heavenly', ['back:angel', 'hat:halo', 'legs:float']], ['Viking', ['hat:helmet', 'beard:full', 'horns:ram']],
   ['Sky high', ['back:jet', 'skin:galaxy', 'held:brolly']], ['Best in show', ['tail:feather', 'hair:crest', 'hat:duck']],
