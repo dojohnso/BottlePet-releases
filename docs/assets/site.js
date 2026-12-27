@@ -8,7 +8,7 @@ const load = () => {
   if (!GA_ID || window.gtag) return;
   const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(GA_ID); document.head.append(s);
   window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
-  gtag('js', new Date()); gtag('config', GA_ID);
+  gtag('js', new Date()); gtag('config', GA_ID); dispatchEvent(new Event('bp-allowed'));   // the gallery's votes wait for this
 };
 const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 const save = v => { try { localStorage.setItem(KEY, v); } catch {} };
@@ -16,7 +16,7 @@ const ask = () => {
   if (document.querySelector('.consent')) return;
   const box = document.createElement('div'); box.className = 'consent'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Cookies');
   const privacy = document.querySelector('link[rel="privacy-policy"]')?.getAttribute('href') || 'privacy/';
-  box.innerHTML = `<p><b>Cookies?</b> We'd like to use Google Analytics to see which pages people enjoy. The app itself never tracks you. <a href="${privacy}">Privacy</a></p><div class="row"><button class="btn teal" data-v="yes">Allow</button><button class="btn ghost" data-v="no">No thanks</button></div>`;
+  box.innerHTML = `<p><b>Cookies?</b> We'd like to use Google Analytics to see which pages people enjoy. Voting in the gallery needs cookies too. The app itself never tracks you. <a href="${privacy}">Privacy</a></p><div class="row"><button class="btn teal" data-v="yes">Allow</button><button class="btn ghost" data-v="no">No thanks</button></div>`;
   box.addEventListener('click', e => {
     const v = e.target.closest('button')?.dataset.v; if (!v) return;
     const was = saved(); save(v); box.remove();

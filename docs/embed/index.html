@@ -88,5 +88,5 @@ fetch('../characters.json').then(r => r.json()).then(all => all.forEach(ch => ad
 document.querySelectorAll('.make select, .make input').forEach(el => el.addEventListener('input', show));
 $('#copy').onclick = async () => { const b = $('#copy'); try { await navigator.clipboard.writeText(line()); b.textContent = 'Copied'; } catch { getSelection().selectAllChildren($('#code')); b.textContent = 'Press Cmd-C or Ctrl-C'; } setTimeout(() => b.textContent = 'Copy the code', 2500); };
 show();
-}</script><script src="../assets/site.js?v=10" defer></script>
+}</script><script src="../assets/site.js?v=11" defer></script>
 </body></html>
