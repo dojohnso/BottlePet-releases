@@ -36,7 +36,7 @@ dialog{max-height:94vh;overflow:auto}
 /* near the top, so the keyboard doesn't cover it */
 #who{margin-top:max(24px,calc(env(safe-area-inset-top,0px) + 12px));width:340px;padding:18px 22px}#who img{display:block;width:84px;height:84px;margin:0 auto 4px}#who label{display:block;font-size:14px;margin-bottom:4px}
 #who input{box-sizing:border-box;width:100%;height:50px;border:2px solid #d9b98f;border-radius:14px;padding:0 14px;background:#fff;color:var(--ink);font:inherit;font-size:20px;text-align:center;user-select:text;-webkit-user-select:text}#who input:focus{outline:0;border-color:#128c81}
-#who div{display:flex;flex-direction:row-reverse;gap:10px;margin-top:14px}#who div button{flex:1;min-width:0;margin:0}#who .go{background:#128c81}#who .edit{margin:10px 0 0;width:100%;height:46px;background:#fbe3bf}#who [hidden]{display:none}#who .out{margin:10px 0 0;width:100%;height:44px;background:none;color:#b03a26}
+#who div{display:flex;flex-direction:row-reverse;gap:10px;margin-top:14px}#who div button{flex:1;min-width:0;margin:0}#who .go{background:#128c81}#who .edit,#who .share{margin:10px 0 0;width:100%;height:46px;background:#fbe3bf}#who [hidden]{display:none}#who .out{margin:10px 0 0;width:100%;height:44px;background:none;color:#b03a26}
 /* a phone on its side: a slimmer tray, and the timer choices next to each other */
 @media(orientation:landscape) and (max-height:500px){
 #tray{height:calc(66px + env(safe-area-inset-bottom,0px));gap:2px}#tray button{height:60px;min-width:64px;font-size:11px;gap:0;border-radius:12px}#tray svg,#tray img{width:36px;height:36px}#tray hr{height:40px}
@@ -80,7 +80,7 @@ dialog{max-height:94vh;overflow:auto}
 <nav id="tray" aria-label="Toys and characters"></nav>
 <input id="pick" type="file" multiple hidden>
 <dialog id="ask"><form method="dialog"><p></p><button value="no" autofocus>Keep</button><button value="yes" class="go">Remove</button></form></dialog>
-<dialog id="who"><form method="dialog"><img alt=""><label for="called">Name</label><input id="called" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div><button value="save" class="go">Save</button><button value="" autofocus>Cancel</button></div><button value="edit" class="edit">Change how they look</button><button value="remove" class="out">Remove from the playroom</button></form></dialog>
+<dialog id="who"><form method="dialog"><img alt=""><label for="called">Name</label><input id="called" maxlength="20" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><div><button value="save" class="go">Save</button><button value="" autofocus>Cancel</button></div><button value="edit" class="edit">Change how they look</button><button value="share" class="share">Share</button><button value="remove" class="out">Remove from the playroom</button></form></dialog>
 <dialog id="times"><form method="dialog"><h2>Set a timer</h2><h3>Nap <small>The pet sleeps too</small></h3><div data-kind="nap"></div><h3>Homework <small>The pet reads quietly</small></h3><div data-kind="homework"></div><button value="">Cancel</button></form></dialog>
 <button id="clock" hidden></button>
 <button id="undo" hidden>Undo move</button>
@@ -1222,7 +1222,7 @@ tell('ready', true);
 }
 
 </script>
-<script>
+<script id=partscode>
 // The character builder's parts. A creature is a small recipe, { p: parts, c: colours, z: sizes, name, mind, loves, ignores },
 // and Parts.build(recipe) turns it into a character like any other. Recipes hold no code, so they are safe to share.
 //
@@ -1634,7 +1634,7 @@ const PALETTES = [   // body, pattern, one more, clothes, hair
 const HEX = /^#[0-9a-f]{6}$/i, clampTo = (v, a, b) => Math.min(b, Math.max(a, v));
 // Anything missing or unknown becomes something sensible, so a recipe from anywhere is safe to use.
 const tidy = r => {
-  const p = {}, c = {}, z = {}, text = (v, n) => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, n) : '';
+  const p = {}, c = {}, z = {}, text = (v, n) => typeof v === 'string' ? v.replace(/[<>]/g, '').trim().replace(/\s+/g, ' ').slice(0, n) : '';
   for (const k in slots) { const v = String(r?.p?.[k] ?? ''); p[k] = Object.hasOwn(slots[k].set, v) ? v : FIRST[k]; if (HEX.test(r?.c?.[k])) c[k] = r.c[k].toLowerCase(); }
   for (const k in sizes) { const v = +r?.z?.[k]; if (v && v !== 1) z[k] = clampTo(v, sizes[k].min, sizes[k].max); }
   const things = v => [...new Set([].concat(v ?? []))].filter(t => typeof t === 'string').slice(0, 3);
@@ -1755,7 +1755,7 @@ const painter = r => {
 };
 // Calls paint(side, turn) for each arm, hanging down from its shoulder. Like Kit.arms, except that raised arms go up beside the head.
 const limbs = (c, s, x, y, paint) => {
-  if (s.holding && !s.reaching) { s.reaching = () => limbs(c, s, x, y, paint); return; }   // the engine draws what it's holding first
+  if (s.holding && !s.reaching) { const here = c.getTransform(); s.reaching = () => { c.save(); c.setTransform(here); limbs(c, s, x, y, paint); c.restore(); }; return; }   // the engine draws what it's holding first
   const up = Kit.mood(s).up;
   for (const i of [-1, 1]) {
     let q = .5 + up * 2; if (s.act === 'dance') q += Math.sin(s.t * 7 + i) * .5; if (s.air) q += Math.sin(s.t * 16 + i) * .3; if (s.holding) q = -.72;
@@ -1840,7 +1840,28 @@ const packs = [
 ];
 const inGift = new Map(packs.flatMap(([, ids], i) => ids.map(id => [id, i])));
 
-window.Parts = { choose, random, nameOne, palettes: PALETTES, slots, sizes, minds, packs, inGift, first: FIRST, tidy, build, colorOf, light, dark,
+/* ================= as a file ================= */
+// The code for a .bottlepet file, which the Mac app, the gallery and websites run like any other character. source is this file's own text:
+// only the parts the creature has are kept. The RECIPE line lets another playroom open it as something to go on changing.
+const TABLES = { heads: 'head', bodies: 'body', skins: 'skin', eyes: 'eyes', noses: 'nose', mouths: 'mouth', ears: 'ears', horns: 'horns', hairs: 'hair', beards: 'beard', cheeksKinds: 'cheeks', arms: 'arms', hands: 'hands', legs: 'legs', feet: 'feet', tails: 'tail', backs: 'back', outfits: 'outfit', necks: 'neck', hats: 'hat', specs: 'specs', carries: 'held' };
+const code = (recipe, source) => {
+  const r = tidy(recipe), also = { mouth: ['smile'], eyes: ['round'], ears: r.p.ears === 'lynx' ? ['cat'] : [], hair: r.p.hair === 'bunches' ? ['long'] : [] }, out = []; let table = '', skip = false;
+  for (const line of source.slice(source.indexOf('\n{') + 2, source.indexOf('/* ================= choosing')).split('\n')) {
+    const starts = /^const (\w+) = [{[]/.exec(line); if (starts) { table = starts[1]; skip = table === 'PALETTES'; }
+    const part = /^  '?(\w+)'?: *(?:\{ n:|wing\()/.exec(line)?.[1], slot = TABLES[table];
+    if (!skip && !/^\s*(\/\/|$)/.test(line) && !(part && slot && part !== r.p[slot] && !also[slot]?.includes(part)) && !(part && table === 'minds' && part !== r.mind && part !== 'sunny')) out.push(line);
+    if (/^[}\]];/.test(line)) { table = ''; skip = false; }
+  }
+  // Moved and scaled a little where it needs it, since other places expect a creature of a certain size with its feet on the ground.
+  const k = document.createElement('canvas'), c = k.getContext('2d', { willReadFrequently: true }); k.width = k.height = 400; c.translate(200, 280); build(r).draw(c, window.Custom.pose({}));
+  const d = c.getImageData(0, 0, 400, 400).data; let a = 400, b = 0, t = 400, f = 0; for (let i = 3, n = 0; i < d.length; i += 4, n++) if (d[i] > 40) { const x = n % 400, y = n / 400 | 0; a = Math.min(a, x); b = Math.max(b, x); t = Math.min(t, y); f = Math.max(f, y); }
+  const w = b - a, h = f - t, size = +(h < 47 ? 47 / h : Math.min(1, 108 / w, 108 / h)).toFixed(3), mid = ((a + b) / 2 - 200) * size, low = (f - 280) * size, x = +(Math.abs(mid) > 13 ? Math.sign(mid) * 13 - mid : 0).toFixed(1), y = +(low < -6 ? -6 - low : low > 13 ? 13 - low : 0).toFixed(1);
+  return `(() => {\nconst RECIPE = ${JSON.stringify({ name: r.name, ...r })};\n// Made with the character builder in Bottle Pet for iPad and iPhone.\n${out.join('\n')}\nconst made = build(RECIPE), paint = made.draw;\nmade.draw = (c, s) => { c.save(); c.translate(${x} * (s.dir || 1), ${y}); c.scale(${size}, ${size}); paint(c, s); c.restore(); };\nreturn made;\n})()`;
+};
+// The recipe in such a file, if it has one. Reading it runs nothing.
+const recipeIn = text => { const m = /^const RECIPE = (\{.*\});$/m.exec(text); try { return m ? tidy(JSON.parse(m[1].replace(/^\{name: /, '{"name": '))) : null; } catch { return null; } };   // renaming on the Mac takes the quotes off
+
+window.Parts = { code, recipeIn, choose, random, nameOne, palettes: PALETTES, slots, sizes, minds, packs, inGift, first: FIRST, tidy, build, colorOf, light, dark,
   id: (slot, part) => slot + ':' + part, count: Object.values(slots).reduce((n, s) => n + Object.keys(s.set).length, 0) };
 }
 
@@ -2197,10 +2218,10 @@ const ask = (question, yes, then) => { const box = $('#ask'); box.querySelector(
 const callBy = id => { const ch = window.Characters[id]; ch.born ??= ch.name; ch.name = saved.names?.[id] || ch.born; };
 const meet = id => {
   const ch = window.Characters[id], box = $('#who'), field = $('#called'); box.querySelector('img').src = picture(ch, {}); field.value = ch.name; field.placeholder = ch.born;
-  box.querySelector('.out').hidden = !saved.mine?.[id] && !saved.made?.[id]; box.querySelector('.edit').hidden = !saved.made?.[id]; box.returnValue = ''; box.showModal();
+  box.querySelector('.out').hidden = !saved.mine?.[id] && !saved.made?.[id]; box.querySelector('.edit').hidden = !saved.made?.[id]; box.querySelector('.share').hidden = !saved.made?.[id] && !saved.mine?.[id]; box.returnValue = ''; box.showModal();
   box.onclose = () => {
     field.blur(); scrollTo(0, 0);   // the keyboard can leave the page pushed up
-    if (box.returnValue === 'remove') return farewell(id); if (box.returnValue === 'edit') return openMaker(id); if (box.returnValue !== 'save') return;
+    if (box.returnValue === 'remove') return farewell(id); if (box.returnValue === 'edit') return openMaker(id); if (box.returnValue === 'share') return share(id); if (box.returnValue !== 'save') return;
     const name = field.value.trim().replace(/\s+/g, ' ').slice(0, 20), was = ch.name; saved.names ??= {};
     if (name && name !== ch.born) saved.names[id] = name; else delete saved.names[id];   // left empty, it gets its own name back
     keep(); callBy(id); if (ch.name === was) return;
@@ -2292,7 +2313,17 @@ const addCharacter = (id, source) => {
   const problem = made ? Custom.check(Custom.tidy(made))[0] : 'The code doesn’t run.'; if (problem) throw new Error(problem);
   Pet.add(id, made);
 };
+// Hands someone the character as a file. The app shows the share sheet, and so do browsers that can. Others download it.
+const share = async id => {
+  const { name } = window.Characters[id], code = saved.made?.[id] ? Parts.code({ ...saved.made[id], name }, $('#partscode').textContent) : saved.mine[id]; if (inApp) return native('share', { name, code });
+  const file = new File([code], (name.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/ +/g, ' ').trim() || 'Character') + '.bottlepet', { type: 'application/octet-stream' });
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({ files: [file] })) try { return await navigator.share({ files: [file] }); } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); note(`${name} is in your downloads. Open the file with Bottle Pet on a Mac, or add it to another playroom.`);
+};
 const takeIn = (name, code) => {
+    const recipe = Parts.recipeIn(code);   // made with the builder: it can go on being changed here, and none of the file's code is run
+    if (recipe) { const twin = Object.keys(saved.made || {}).find(k => JSON.stringify(saved.made[k]) === JSON.stringify(recipe)); if (twin) { choose(twin); return note(recipe.name + ' already lives here.'); }
+      const id = 'made-' + Date.now() + Math.random().toString(36).slice(2, 6); (saved.made ??= {})[id] = recipe; Pet.add(id, Parts.build(recipe)); callBy(id); choose(id); keep(); drawTray(); note(recipe.name + ' moved in! Hold their picture to change or share them.'); if (home) Pet.comeOut('hello'); return; }
     try { const id = 'my-' + Date.now() + Math.random().toString(36).slice(2, 6); addCharacter(id, code); const twin = Object.keys(saved.mine || {}).find(k => saved.mine[k] === code); if (twin) { Pet.remove(id); choose(twin); return note(window.Characters[twin].name + ' already lives here.'); }
       (saved.mine ??= {})[id] = code; callBy(id); choose(id); drawTray(); note(window.Characters[id].name + ' moved in! Hold their picture to rename or remove them.'); if (home) Pet.comeOut('hello'); }
     catch (error) { note(`${name} couldn’t be added. ${error.message}`); }
@@ -2417,7 +2448,7 @@ const closeMaker = () => { $('#title').blur(); maker.hidden = true; scrollTo(0, 
 const finish = () => {
   R.name = $('#title').value.trim() || Parts.nameOne(); R = Parts.tidy(R); const id = editing || 'made-' + Date.now(); (saved.made ??= {})[id] = R; delete saved.names?.[id]; if (!editing) delete saved.draft; const was = saved.who === id;
   Pet.add(id, Parts.build(R)); callBy(id); if (was) Pet.setup({ character: 'genie' }); choose(id); keep(); drawTray(); closeMaker(); earn(2, 'made'); requestAnimationFrame(() => tray.querySelector(`[data-who="${id}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' }));
-  if (home) setTimeout(() => Pet.comeOut('hello'), 250); note(editing ? `${R.name} has a new look!` : `${R.name} is alive! Hold their picture to change them.`);
+  if (home) setTimeout(() => Pet.comeOut('hello'), 250); note(editing ? `${R.name} has a new look!` : `${R.name} is alive! Hold their picture to change or share them.`);
 };
 $('#maker .shut').onclick = () => editing && JSON.stringify(R) !== first ? ask('Leave without saving the changes?', 'Leave', closeMaker) : closeMaker();
 $('#maker .done').onclick = finish; $('#maker .all').onclick = () => roll_(); $('#maker .just').onclick = () => roll_(tab); $('#maker .rename').onclick = () => { R.name = $('#title').value = Parts.nameOne(); delete $('#title').dataset.typed; changed(false); };
@@ -2462,7 +2493,7 @@ drawTray(); layout(); showGift(); addEventListener('resize', () => { layout(); s
 setTimeout(() => Pet.comeOut('hello'), 600);
 tellWidget();
 if (saved.timer) tickTimer(); native('timer', saved.timer);
-window.playroom = { takeIn, openMaker, earn, gifts: got, get recipe() { return R; }, stopTimer: () => stopTimer(false), diary, toys, get plan() { return plan && plan.name + ' ' + plan.on + ' ' + plan.i; } };
+window.playroom = { takeIn, share, openMaker, earn, gifts: got, get recipe() { return R; }, stopTimer: () => stopTimer(false), diary, toys, get plan() { return plan && plan.name + ' ' + plan.on + ' ' + plan.i; } };
 if (!saved.met) setTimeout(() => { saved.met = true; keep(); things.toybox?.el.classList.add('hint'); if (maker.hidden) note('There’s something in the toy chest…'); }, 5000);
 }
 
