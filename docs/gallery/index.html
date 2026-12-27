@@ -23,11 +23,11 @@ a{color:var(--teal)}:focus-visible{outline:3px solid var(--teal);outline-offset:
 .btn.light{background:#fff3e6;color:var(--ink)}.btn.light:hover{background:#fff}.row{display:flex;flex-wrap:wrap;gap:12px}
 #list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:26px;padding-block:44px}
 article{display:flex;flex-direction:column}.stage{height:270px;border-radius:20px;overflow:hidden}.stage iframe{display:block;width:100%;height:100%;border:0}
-h2{font-size:24px;line-height:1.2;margin:16px 0 2px}article p{margin:0 0 4px}.by{color:var(--soft);font-size:15px}article .btn{background:var(--teal)}article .btn:hover{background:#0b625b}.act{display:flex;align-items:center;gap:12px;height:64px;margin-top:4px;overflow:hidden}.act span{display:flex}.act .btn{position:relative;z-index:1}
+h2{font-size:24px;line-height:1.2;margin:16px 0 2px}article p{margin:0 0 4px}.by{color:var(--soft);font-size:15px}article .btn{background:var(--teal)}article .btn:hover{background:#0b625b}.act{display:flex;align-items:center;gap:12px;height:64px;margin-top:4px;overflow:hidden}.act span{display:flex}.act .btn{flex:none}
 .vote{width:48px;height:48px;border:2px solid #e2cfc0;border-radius:8px;background:none;color:var(--soft);display:grid;place-items:center;cursor:pointer}.vote:hover{color:#d6336c;border-color:#d6336c}
 /* The widget has a white page around its heart. Multiplied, white takes on the colour behind it.
-   It's wide enough for the thank-you message, and tucked behind Download so that the heart sits beside it. */
-.act iframe{flex:none;width:300px;height:64px;margin-left:-126px;border:0;mix-blend-mode:multiply;color-scheme:light}
+   Its own custom CSS, set on scandi.click, puts the heart and the thank-you message at the left edge. */
+.act span:has(iframe){flex:1;min-width:0}.act iframe{width:100%;max-width:300px;height:64px;margin-left:-4px;border:0;mix-blend-mode:multiply;color-scheme:light}
 .how{background:#6a2a3a;color:#fff3e6;padding-block:52px}.how h2{font-size:32px;margin:0 0 10px}.how p{max-width:60ch;margin:0 0 14px}.how a:not(.btn){color:#ffd08a}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:40px}
 
