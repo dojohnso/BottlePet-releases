@@ -1,0 +1,269 @@
+(() => {
+const RECIPE = {"name":"Noofin","v":1,"mind":"silly","loves":["bubbles","trampoline","carrying"],"ignores":[],"p":{"body":"bean","head":"wide","skin":"stripes","eyes":"round","count":"2","nose":"button","mouth":"wide","cheeks":"round","ears":"ferns","horns":"none","hair":"none","beard":"none","arms":"stub","hands":"clamp","legs":"chunky","feet":"slipper","tail":"plug","back":"none","outfit":"shirt","neck":"tie","hat":"none","specs":"none","held":"none"},"c":{"body":"#8fd3f0","skin":"#fff8f0","hair":"#c98a52","feet":"#d9483b","back":"#e8574a","outfit":"#d9483b","neck":"#ffe066","specs":"#e8574a","held":"#e8574a"},"z":{"eyes":0.65,"gap":1.23,"ears":0.87,"body":1.03}};
+// Made with the character builder in Bottle Pet for iPad and iPhone.
+const paths = new Map(), path = d => { let p = paths.get(d); if (!p) paths.set(d, p = new Path2D(d)); return p; };
+const F = (c, col, d) => { c.fillStyle = col; c.fill(path(d)); };
+const L = (c, col, w, d) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.stroke(path(d)); };
+const E = (c, col, x, y, a, b = a, r = 0) => { c.fillStyle = col; c.beginPath(); c.ellipse(x, y, a, b, r, 0, 7); c.fill(); };
+const at = (c, x, y, r, f, k = 1) => { c.save(); c.translate(x, y); c.rotate(r); if (k !== 1) c.scale(k, k); f(); c.restore(); };
+const two = (c, f) => { for (const i of [-1, 1]) { c.save(); c.scale(i, 1); f(i); c.restore(); } };
+const circ = (x, y, r) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+const spiky = (n, a, b, turn = -Math.PI / 2, x = 0, y = 0) => Array.from({ length: n * 2 }, (_, i) => { const r = i % 2 ? b : a, q = turn + i * Math.PI / n; return `${i ? 'L' : 'M'}${(x + Math.cos(q) * r).toFixed(1)} ${(y + Math.sin(q) * r).toFixed(1)}`; }).join('') + 'Z';
+const INK = '#2f1d26', WHITE = '#fffaf2', BONE = '#f7e8c8', GOLD = '#f3b73e', RED = '#d9483b', ORANGE = '#f0903a', PINK = '#f59db0', GREY = '#9aa6b2';
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hex = v => '#' + v.map(n => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, '0')).join('');
+const blend = (a, b, n) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * n)); };
+const dark = (h, n = .24) => blend(h, '#3a1840', n), light = (h, n = .45) => blend(h, '#fffaf0', n);
+/* ================= the parts =================
+   n is the name people see. d draws, given (c, k, s, g): the canvas, colours { a: its own, d: darker, l: lighter, body, second }, the pose, and
+   where things are on this creature. */
+const heads = {   // d is the outline. ex,ey: where the right ear goes. top: the crown. side: half the width beside the eyes
+  wide:   { n: 'Wide', d: 'M-29 2C-29 -12 -16 -18 0 -18S29 -12 29 2S16 18 0 18S-29 14 -29 2Z', ex: 18, ey: -12, top: -17, side: 28 },
+};
+const bodies = {   // d is the outline, h its height, w half its width up where a face would go, sx,sy: the right shoulder
+  bean:   { n: 'Bean', h: 32, w: 15, sx: 14, d: 'M-15 -8C-17 -17 -16 -32 0 -32S17 -17 15 -8Q13 1 0 1T-15 -8Z' },
+};
+const skins = {   // drawn over the body and head, cut to their outline. b: { x, y, w, h } of what's being covered, i: 0 body, 1 head
+  stripes: { n: 'Tiger', d(c, k, b) { for (const y of [-.34, -.08, .18]) two(c, () => F(c, k.a, `M${b.w * .55} ${b.y + b.h * y - 4}Q${b.w * .3} ${b.y + b.h * y - 2} ${b.w * .22} ${b.y + b.h * y + 1}Q${b.w * .3} ${b.y + b.h * y + 3} ${b.w * .55} ${b.y + b.h * y + 4}Z`)); F(c, k.a, `M-3 ${b.y - b.h * .52}L0 ${b.y - b.h * .28}L3 ${b.y - b.h * .52}Z`); } },
+};
+const eyes = {   // draws one open eye around 0,0. x,y: where it looks. big: startled. i: which side
+  round:   { n: 'Round', d(c, k, x, y, big) { E(c, WHITE, 0, 0, big ? 8.5 : 7, big ? 9.5 : 8); E(c, k.a, x * 3, y * 3, big ? 3.2 : 4, big ? 3.6 : 4.6); E(c, '#fff', x * 3 + 1.3, y * 3 - 1.6, 1.4); } },
+};
+const eyeCounts = { 2: { n: 'Two' }, 1: { n: 'One big one' }, 3: { n: 'Three' }, stalks: { n: 'On stalks' }, 4: { n: 'Four' } };
+const noses = {   // beak: it does the mouth's job too. o: how far the mouth is open
+  button: { n: 'Button', d(c, k) { E(c, k.a, 0, 0, 3.8, 2.8); E(c, '#fff7', -1.2, -1, 1.2, .8); } },
+};
+const INSIDE = '#6a1a2a', TONGUE = '#ee7f8d';
+const lip = (o, u) => u < 0 ? 'M-5 3Q0 -2 5 3' : 'M-5 -1Q0 4.500 5 -1';
+const mouths = {   // o: how far open, 0 to 1. u: 1 content, -1 sad, 0 asleep
+  smile:  { n: 'Smile', d(c, k, o, u) { o ? (E(c, INSIDE, 0, 1, 4 + o * 3, 1.5 + o * 6), o > .4 && E(c, TONGUE, 0, 2 + o * 3.4, 3.2, o * 2.4)) : u ? L(c, k.ink, 2.3, lip(o, u)) : E(c, k.ink, 0, 0, 2); } },
+  wide:   { n: 'Froggy', d(c, k, o, u) { if (o) { F(c, INSIDE, `M-15 -2Q0 1 15 -2Q12 ${6 + o * 9} 0 ${6 + o * 9}T-15 -2Z`); E(c, TONGUE, 0, 4 + o * 7, 7, 2.6); } else L(c, k.ink, 2.3, u < 0 ? 'M-13 3Q0 -3 13 3' : 'M-15 -2.500Q-13 1 -8 2Q0 3.500 8 2Q13 1 15 -2.500'); } },
+};
+const ears = {   // the right ear, from its root, growing up. w: a little swing. front: drawn over the head
+  ferns:  { n: 'Axolotl', d(c, k, w) { for (const [r, n] of [[-.75, 22], [-.2, 23], [.35, 19]]) at(c, 6, 8, r + w * .03, () => { L(c, k.a, 4, `M0 0H${n}`); for (let x = 6; x < n; x += 4.5) L(c, k.a, 2.2, `M${x} 0L${x + 4} -6M${x} 0L${x + 4} 6`); }); } },
+};
+const horns = {   // the right one, from its root. mid: just one, in the middle of the forehead
+  none:    { n: 'None', d() {} },
+};
+const hairs = {   // back: behind the head. d: over it, from the crown. tall: squashed under a hat
+  none:   { n: 'None', d() {} },
+};
+const s0 = -Math.PI / 2;
+const beards = {   // from the mouth
+  none:   { n: 'None', d() {} },
+};
+const cheeksKinds = {
+  round:  { n: 'Rosy', d(c, k, x) { E(c, k.a, x, 0, 4.4); } },
+};
+const arms = {   // hangs down from the shoulder. e: where the hand goes. whole: it has no hand
+  stub:    { n: 'Stubby', e: 13, d(c, k) { E(c, k.a, 0, 6, 5.2, 8.6); } },
+};
+const hands = {
+  clamp:  { n: 'Robot claw', d(c, k) { c.fillStyle = k.a; c.fillRect(-3.500, -3, 7, 5); L(c, k.a, 2.8, 'M-3 2Q-7 5 -3.500 9.500M3 2Q7 5 3.500 9.500'); } },
+};
+const legs = {   // l: how much taller they make it. float: no feet at all
+  chunky: { n: 'Chunky', l: 4, d(c, k, x, y, X, Y) { L(c, k.a, 13, `M${x} ${y}L${X} ${Y - 3}`); } },
+};
+const feet = {   // the right foot, its sole at y = 2
+  slipper:{ n: 'Fluffy slippers', d(c, k) { F(c, k.a, 'M-8 -2L-9 -5L-5 -5L-4 -9L0 -6.500L4 -9L6 -5L10.500 -5L9.500 -1L11 2H-9Z'); E(c, INK, 3, -3, .9); E(c, INK, 6.5, -3, .9); E(c, PINK, 5, -1, 1.3, 1); } },
+};
+const tails = {   // from the back, growing out to the right. w: the wag
+  plug:   { n: 'Plug', d(c, k, w) { L(c, INK, 2.6, `M0 2C12 8 16 -6 22 -4S${26 + w * 3} -14 ${28 + w * 3} -14`); at(c, 28 + w * 3, -14, -.9, () => { F(c, k.a, 'M-2 -5H5Q8 -5 8 0T5 5H-2Z'); L(c, GREY, 2, 'M8 -2.500H13M8 2.500H13'); }); } },
+};
+const flap = s => s.air ? Math.sin(s.t * 22) * .35 : Math.sin(s.t * 2.4) * .07 + (s.act === 'happy' || s.act === 'cheer' ? Math.sin(s.t * 14) * .2 : 0);
+const wing = (n, d, x = 7) => ({ n, d(c, k, s) { two(c, () => at(c, x, -20, flap(s), () => d(c, k))); } });
+const backs = {   // behind the body, whose bottom is at 0. g.h: its height
+  none:   { n: 'None', d() {} },
+};
+const outfits = {   // cut to the body's outline. b as for skins
+  shirt:   { n: 'T-shirt', d(c, k, b) { F(c, k.a, `M-60 -80H60V${b.y + b.h * .24}H-60Z`); } },
+};
+const necks = {   // around the neck, at 0,0
+  tie:    { n: 'Tie', d(c, k) { F(c, k.a, 'M-3 -3H3L2.200 1L4.500 13L0 17.500L-4.500 13L-2.200 1Z'); L(c, k.l, 1.6, 'M-3.500 9L3 5'); } },
+};
+const hats = {   // sits on the crown, at 0,0. g.side: half the head's width
+  none:   { n: 'None', d() {} },
+};
+const specs = {   // on the eyes, at 0,0. g.gap: how far each eye is from the middle, g.big: how big they are
+  none:   { n: 'None', d() {} },
+};
+const carries = {   // held in one hand, at 0,0, upright
+  none:    { n: 'Nothing', d() {} },
+};
+/* ================= the menu ================= */
+const FACE = [0, -48, 62], ALL = [0, -44, 112], TOP = [0, -62, 82];
+const slots = {
+  body:   { n: 'Body', set: bodies, own: '#5bb98c', view: ALL },
+  head:   { n: 'Head', set: heads, like: 'body', view: ALL },
+  skin:   { n: 'Pattern', set: skins, own: '#f6e3b4', view: ALL },
+  eyes:   { n: 'Eyes', set: eyes, own: '#2f1d26', view: FACE },
+  count:  { n: 'How many eyes', set: eyeCounts, view: FACE, plain: true },
+  nose:   { n: 'Nose', set: noses, own: '#4a2c33', view: FACE },
+  mouth:  { n: 'Mouth', set: mouths, own: '#e0526a', view: FACE },
+  cheeks: { n: 'Cheeks', set: cheeksKinds, own: '#ff8a80', view: FACE },
+  ears:   { n: 'Ears', set: ears, like: 'head', view: TOP },
+  horns:  { n: 'Horns', set: horns, own: '#f3dfae', view: TOP },
+  hair:   { n: 'Hair', set: hairs, own: '#7a4128', view: TOP },
+  beard:  { n: 'Beard', set: beards, like: 'hair', view: FACE },
+  arms:   { n: 'Arms', set: arms, like: 'body', shade: .07, view: ALL },
+  hands:  { n: 'Hands', set: hands, like: 'arms', shade: .07, view: ALL },
+  legs:   { n: 'Legs', set: legs, like: 'body', view: ALL },
+  feet:   { n: 'Feet', set: feet, like: 'legs', shade: .16, view: ALL },
+  tail:   { n: 'Tail', set: tails, like: 'body', view: ALL },
+  back:   { n: 'Back', set: backs, own: '#f3a23e', view: ALL },
+  outfit: { n: 'Clothes', set: outfits, own: '#4f7fd0', view: ALL },
+  neck:   { n: 'Neck', set: necks, own: '#d9483b', view: ALL },
+  hat:    { n: 'Hats', set: hats, own: '#5a4a9c', view: TOP },
+  specs:  { n: 'Glasses', set: specs, own: '#2f1d26', view: FACE },
+  held:   { n: 'Holding', set: carries, own: '#e8574a', view: ALL },
+};
+const FIRST = { body: 'pear', head: 'round', skin: 'belly', eyes: 'round', count: '2', nose: 'button', mouth: 'smile', cheeks: 'blush', ears: 'bear', horns: 'none', hair: 'none', beard: 'none', arms: 'stub', hands: 'mitten', legs: 'stub', feet: 'round', tail: 'none', back: 'none', outfit: 'none', neck: 'none', hat: 'none', specs: 'none', held: 'none' };
+const sizes = { head: { n: 'Head size', min: .8, max: 1.25 }, eyes: { n: 'Eye size', min: .65, max: 1.35 }, gap: { n: 'Eyes apart', min: .75, max: 1.3 }, ears: { n: 'Ear size', min: .65, max: 1.3 }, body: { n: 'Body width', min: .8, max: 1.25 }, all: { n: 'Whole size', min: .8, max: 1.1 } };
+const natural = {
+  eyes: { bright: '#3d8fdc', cat: '#86cf4c', goat: '#f0b83a', robot: '#6fe8dc', sparkle: '#5a3a8c', star: '#e0793a' },
+  nose: { pig: '#f29aac', clown: '#e2463c', carrot: '#f08a34', trunk: '@head', beak: '#f3a23c', bill: '#f3a23c', horn: '#efe0b8', round: '#e79a80', lizard: '@head', whisker: '#e98b96', cat: '#e98b96' },
+  mouth: { robot: '#6fe8dc' }, feet: { bird: '#f0953a', duck: '#f0953a', sneaker: '#e2503f', boots: '#8a4f35', skate: '#8d62c9', slipper: '#f3a7b8', hoof: '#6b4636' }, hands: { glove: '#fff8f0', crab: '#e2503f', hoof: '#6b4636' }, legs: { bird: '#f0953a', wheel: '#e2503f' },
+  hair: { flame: '#f2702c', sprout: '#6fb84e', crest: '#3fa9c9', fin: '@head', mane: '#b5662e' }, horns: { antenna: '#f3b73e', bulb: '#ffd34f', moth: '#a8734a', antler: '#b98a5c', ram: '#cdb892' }, ears: { petals: '#6fb84e', ferns: '#f2849a' },
+  tail: { puff: '#fff8f0', feather: '#2f9fb0', plug: '#f3f0ea', skunk: '#3d3440' }, back: { angel: '#fff8f0', bat: '#8a4fb0', fairy: '#7cc9e8', cape: '#d9483b', shell: '#8a9a4a', snail: '#c98a52', jet: '#c9d2dc', pack: '#d9653b', butterfly: '#f0883a', spikes: '#f0b23e' },
+  outfit: { hero: '#c93f4a', suit: '#3a3f5c', pajamas: '#6f86cf', space: '#4f93dc', tutu: '#f08fb4', grass: '#8aa84a', stripes: '#d9483b', vest: '#8a4f35' }, neck: { scarf: '#2f9c8c', ruff: '#fff8f0', beads: '#e8799a', flowers: '#e8799a', tie: '#3f6fb8', collar: '#3f6fb8' },
+  hat: { party: '#e8574a', top: '#3a3040', cap: '#d9483b', beanie: '#2f9c8c', crown: '#f3b73e', witch: '#3f3355', pirate: '#2f2a3a', cowboy: '#a8714a', chef: '#fffaf2', hard: '#f5bd38', prop: '#4f93dc', halo: '#f7cf55', bow: '#e8799a', flower: '#e8799a', helmet: '#9aa6b2', bowl: '#b9c6d2', duck: '#ffd34f' },
+  specs: { heart: '#e2506e', star: '#e8a52e', mono: '#d9a441', hero: '#2f2a3a', goggles: '#c98a3a' }, held: { wand: '#f7c93e', flower: '#f08fb4', flag: '#4f93dc', brush: '#8d62c9', ice: '#f7c6d2', brolly: '#e8574a', torch: '#ffc24a', lolly: '#ef6f9a' }, cheeks: { dots: '#a8603f', lines: '#d9483b' },
+};
+/* ================= putting one together ================= */
+const HEX = /^#[0-9a-f]{6}$/i, clampTo = (v, a, b) => Math.min(b, Math.max(a, v));
+const tidy = r => {
+  const p = {}, c = {}, z = {}, text = (v, n) => typeof v === 'string' ? v.replace(/[<>]/g, '').trim().replace(/\s+/g, ' ').slice(0, n) : '';
+  for (const k in slots) { const v = String(r?.p?.[k] ?? ''); p[k] = Object.hasOwn(slots[k].set, v) ? v : FIRST[k]; if (HEX.test(r?.c?.[k])) c[k] = r.c[k].toLowerCase(); }
+  for (const k in sizes) { const v = +r?.z?.[k]; if (v && v !== 1) z[k] = clampTo(v, sizes[k].min, sizes[k].max); }
+  const things = v => [...new Set([].concat(v ?? []))].filter(t => typeof t === 'string').slice(0, 3);
+  return { v: 1, name: text(r?.name, 20) || 'New friend', mind: Object.hasOwn(minds, r?.mind) ? r.mind : 'sunny', loves: things(r?.loves), ignores: things(r?.ignores), p, c, z };
+};
+const colorOf = (r, slot) => {   // its own, or how the part comes, or whatever it follows
+  for (let k = slot, n = 0; n < 6; n++) {
+    if (r.c[k]) return r.c[k]; const usual = natural[k]?.[r.p[k]];
+    if (usual?.[0] === '@') { k = usual.slice(1); continue; } if (usual) return usual; if (!slots[k].like) return slots[k].own || '#888888'; k = slots[k].like;
+  }
+  return '#888888';
+};
+const painter = r => {
+  const p = r.p, z = k => r.z[k] || 1, B = bodies[p.body], one = p.head === 'none', H = one ? null : heads[p.head], leg = legs[p.legs], bw = z('body');
+  const list = {}, raw = {}; for (const k in slots) { if (slots[k].plain) continue; const v = raw[k] = slots[k].shade && !r.c[k] && !natural[k]?.[p[k]] ? dark(colorOf(r, k), slots[k].shade) : colorOf(r, k); list[k + '_a'] = v; list[k + '_d'] = dark(v); list[k + '_l'] = light(v); }
+  const skin = raw.head; list.pale = p.skin === 'belly' ? raw.skin : light(skin, .62); list.lid = dark(skin, .1); list.inEar = blend(raw.ears, '#ffb3b0', .55); list.inHand = blend(raw.hands, '#ff9aa0', .5); list.inFoot = blend(raw.feet, '#ff9aa0', .5);
+  const bright = h => rgb(h).reduce((n, v, i) => n + v * [.3, .59, .11][i], 0), inkOn = h => bright(h) < 88 ? '#fff3e0' : INK;
+  list.lineEyes = inkOn(p.specs === 'hero' ? colorOf(r, 'specs') : skin); list.lineMouth = inkOn(p.skin === 'belly' || p.nose === 'dog' || p.nose === 'cat' ? list.pale : p.beard === 'full' ? raw.beard : skin);
+  const extra = { ears: ['in', 'inEar'], hands: ['in', 'inHand'], feet: ['in', 'inFoot'], eyes: ['lid', 'lid', 'ink', 'lineEyes'], nose: ['pale', 'pale'], mouth: ['ink', 'lineMouth'] };
+  const grow = one ? 1.42 : 1, bodyH = B.h * grow, bodyW = B.w * grow * bw, hs = one ? 1 : z('head');
+  const box = { x: 0, y: -B.h / 2, w: 2 * B.w + 8, h: B.h + 2 };
+  const headY = one ? -bodyH * .64 : -B.h - 11 * hs + 1, g = one
+    ? { ex: bodyW * .66, ey: bodyH * .64 - bodyH + 6, top: bodyH * .64 - bodyH + 1, side: Math.min(27, bodyW + 1), gap: Math.min(1, bodyW / 21), mouth: 11 }
+    : { ex: 15, ey: -14, top: -20, side: 23, gap: 1, mouth: 11, ...H };
+  const back = { h: bodyH, w: bodyW }, hipGap = B.hip || Math.min(11, Math.max(7, B.w * bw * .55)), shoulder = [(B.sx || 15) * grow * bw - 1, one ? -bodyH * .42 : B.sy || -B.h + 7];
+  const n = p.count, es = z('eyes') * (n === '1' ? 1.5 : n === '3' ? .78 : n === '4' ? .66 : .95), gap = 9.6 * g.gap * z('gap');
+  const spots = n === '1' ? [[0, -3, 1, 0]] : n === '3' ? [[-gap * 1.25, -1, 1, -1], [0, -8, 1.1, 0], [gap * 1.25, -1, 1, 1]] : n === '4' ? [[-gap * 1.35, -1, .9, -1], [-gap * .45, -6, 1.1, -1], [gap * .45, -6, 1.1, 1], [gap * 1.35, -1, .9, 1]] : n === 'stalks' ? [[-gap * 1.1, g.top - 9, 1, -1], [gap * 1.1, g.top - 9, 1, 1]] : [[-gap, -3, 1, -1], [gap, -3, 1, 1]];
+  const eyeY = n === 'stalks' ? g.top - 9 : -3, faceDown = n === 'stalks' ? -4 : n === '1' ? 3 : n === '4' ? 0 : 0;
+  const nose = noses[p.nose], hat = hats[p.hat], hair = hairs[p.hair], squash = p.hat !== 'none' && !hat.dome && !['halo', 'bow', 'flower', 'duck'].includes(p.hat) && hair.tall;
+  return (c, s) => {
+    const all = Kit.colors(s, list), K = {}; for (const k in slots) if (!slots[k].plain) { K[k] = { a: all[k + '_a'], d: all[k + '_d'], l: all[k + '_l'], raw: raw[k] }; const e = extra[k] || []; for (let i = 0; i < e.length; i += 2) K[k][e[i]] = all[e[i + 1]]; }
+    const m = Kit.mood(s), f = s.dir * 3, a = s.act, side = -s.dir || -1, w = s.sway * .8 + Math.sin(s.t * 2.1) * .7;
+    c.save(); const whole = z('all'); if (whole !== 1) c.scale(whole, whole);
+    const lift = m.sit ? (leg.float ? 0 : -3) : leg.l, bob = leg.float && !leg.wheel && !m.sit ? Math.sin(s.t * 2.4) * 2 : 0, y0 = -5 - lift + bob, legsAt = [];
+    const kick = Math.sin(s.t * 14) * 3;
+    if (!leg.float) for (const i of leg.many ? [-1.5, -.5, .5, 1.5] : [-1, 1]) {
+      const sgn = Math.sign(i), gx = leg.many ? i * hipGap * .95 : i * hipGap, odd = leg.many ? (i === -1.5 || i === .5 ? 1 : -1) : -i; let X = gx, Y = 0, hx = gx * .8;
+      if (s.air) Y = 6 + kick * odd; else if (m.sit) X = gx + sgn * 3; else if (a === 'walk') { X = gx - sgn + Math.cos(s.walk) * -s.dir * 6 * odd * (leg.many ? .5 : 1); Y = -Math.max(0, Math.sin(s.walk) * odd) * 7; }
+      legsAt.push([sgn, hx, X, Y]);
+    }
+    c.save(); c.translate(0, y0);
+    const wag = Math.sin(s.t * (m.joy ? 17 : m.sleep ? 0 : 4)) * (m.joy ? .32 : .12) + (s.air ? Math.sin(s.t * 20) * .2 : 0);
+    if (p.tail !== 'none') { c.save(); c.translate(side * bodyW * .62, -7); c.scale(side, 1); c.rotate(-wag); tails[p.tail].d(c, K.tail, Math.sin(s.t * 3)); c.restore(); }
+    backs[p.back].d(c, K.back, s, back);
+    if (!one && hair.back && !squash) { c.save(); c.translate(f, headY); c.scale(hs, hs); c.translate(0, g.top); hair.back(c, K.hair, -s.sway * .8, g, s); c.restore(); }
+    c.restore();
+    if (leg.wheel) { const R = 9; c.save(); c.translate(0, -R + 2); L(c, K.legs.d, 3.4, `M0 0V-9`); c.rotate(s.walk * (s.dir || 1)); E(c, INK, 0, 0, R); E(c, K.legs.a, 0, 0, R - 3); L(c, INK, 1.4, 'M-6 0H6M0 -6V6'); c.restore(); }
+    for (const [i, hx, X, Y] of legsAt) if (!m.sit) leg.d(c, K.legs, hx, y0 - 3, X, Y - 4);
+    for (const [i, hx, X, Y] of legsAt) { c.save(); c.translate(X, Y); c.scale(i * (leg.many ? .6 : 1), leg.many ? .7 : 1); feet[p.feet].d(c, K.feet, s); c.restore(); }
+    c.translate(0, y0);
+    const shape = path(B.d);
+    const cover = (colours, top, bottom, b, i, isBody) => {
+      const G = c.createLinearGradient(-b.w * .4, top, b.w * .35, bottom); G.addColorStop(.25, colours.a); G.addColorStop(1, colours.d); return G;
+    };
+    c.save(); c.scale(grow * bw, grow); c.fillStyle = cover(K.body, -B.h, 0, box); c.fill(shape); c.save(); c.clip(shape); skins[p.skin].d(c, K.skin, box, 0, s); const fit = outfits[p.outfit]; if (!fit.over) fit.d(c, K.outfit, box, s); c.restore();
+    if (p.back === 'shell') L(c, K.back.d, 2.4, `M${-B.w * .5} ${-B.h * .3}Q0 ${-B.h * .16} ${B.w * .5} ${-B.h * .3}`);
+    if (fit.over) fit.d(c, K.outfit, box, s); c.restore();
+    if (['pack', 'jet'].includes(p.back)) two(c, () => L(c, K.back.d, 3, `M${bodyW * .5} ${-bodyH * .92}Q${bodyW * .78} ${-bodyH * .6} ${bodyW * .72} ${-bodyH * .22}`));
+    if (!one && necks[p.neck]) { c.save(); c.translate(f * .5, -B.h + 9 + (hs - 1) * 8); necks[p.neck].d(c, K.neck, s); c.restore(); }
+    const arm = arms[p.arms], paintArms = () => limbs(c, s, shoulder[0], shoulder[1], i => {
+      c.save(); c.scale(i, 1); arm.d(c, K.arms, s, i); if (['shirt', 'stripes', 'hero', 'suit', 'pajamas', 'space'].includes(p.outfit) && !arm.whole) E(c, p.outfit === 'space' ? '#eef2f6' : K.outfit.a, 0, 3, 6.2, 6.4);
+      if (!arm.whole) { c.translate(0, arm.e); hands[p.hands].d(c, K.hands, s); } c.restore();
+    });
+    if (!one) paintArms();
+    c.save(); c.translate(one ? 0 : f, headY); if (!one) c.scale(hs, hs);
+    const earW = -s.sway * .9 + Math.sin(s.t * 2.2) * .8 + (m.sleep ? 2 : 0), ear = ears[p.ears], doEars = () => two(c, () => { c.save(); c.translate(g.ex, g.ey); const q = z('ears'); c.scale(q, q); ear.d(c, K.ears, earW); c.restore(); });
+    const horn = horns[p.horns], doHorns = () => horn.mid ? at(c, f * .5, g.top + 5, 0, () => horn.d(c, K.horns, w, s)) : two(c, () => { c.save(); c.translate(g.ex * .62, (g.ey + g.top) / 2 + 2); horn.d(c, K.horns, w, s); c.restore(); });
+    if (one && hair.back && !squash) { c.save(); c.translate(0, g.top); c.globalCompositeOperation = 'destination-over'; hair.back(c, K.hair, -s.sway * .8, g, s); c.restore(); }
+    if (!ear.front) { if (one) { c.save(); c.globalCompositeOperation = 'destination-over'; doEars(); c.restore(); } else doEars(); }
+    if (!horn.mid && p.horns !== 'none') { if (one) { c.save(); c.globalCompositeOperation = 'destination-over'; doHorns(); c.restore(); } else doHorns(); }
+    if (n === 'stalks') for (const [x, y] of spots) L(c, K.head.a, 5, `M${x * .8} ${g.top + 5}L${x} ${y}`);
+    if (!one) {
+      const hb = { x: 0, y: (g.top + 19) / 2, w: g.side * 2 + 6, h: 19 - g.top + 3 }, out = path(H.d);
+      c.fillStyle = cover(K.head, g.top, 19, hb); c.fill(out); c.save(); c.clip(out); skins[p.skin].d(c, K.skin, hb, 1, s); c.restore();
+    }
+    if (ear.front) doEars();
+    const F2 = one ? f : f * .5;
+    c.save(); c.translate(F2, faceDown);
+    const mask = specs[p.specs]; const sg = { xs: spots.map(o => o[0]), gap: Math.abs(spots.at(-1)[0]), big: Math.max(.6, es), side: g.side };
+    if (mask.under) at(c, 0, eyeY, 0, () => mask.d(c, K.specs, sg));
+    c.globalAlpha = m.joy ? 1 : .8; two(c, () => at(c, 0, 5, 0, () => cheeksKinds[p.cheeks].d(c, K.cheeks, Math.min(g.side - 5, 17.5)))); c.globalAlpha = 1;
+    const beard = beards[p.beard]; if (beard.under) at(c, 0, g.mouth, 0, () => beard.d(c, K.beard, w, g));
+    const chew = Math.sin(s.t * 18), o = s.near ? 1 : a === 'yawn' ? .9 : a === 'eat' || a === 'chew' ? .3 + Math.abs(chew) * .4 : m.big ? .5 : m.joy ? .55 : 0, u = m.sleep ? 0 : a === 'yuck' || a === 'sad' ? -1 : 1;
+    const big = { pig: 2.5, clown: 1.5, round: 2.5, trunk: 0, dog: 1 }[p.nose] || 0;
+    if (!nose.beak) at(c, 0, g.mouth + big, 0, () => mouths[p.mouth].d(c, K.mouth, o, u, s));
+    at(c, 0, 4.5, 0, () => nose.d(c, K.nose, s, g, o));
+    if (p.nose === 'dog' || p.nose === 'cat') at(c, 0, g.mouth + big, 0, () => mouths[p.mouth].d(c, K.mouth, o, u, s));   // muzzles go under the mouth
+    if (!beard.under) at(c, 0, g.mouth, 0, () => beard.d(c, K.beard, w, g));
+    for (const [x, y, q, i] of spots) { c.save(); c.translate(x, y); c.scale(es * q, es * q); eye(c, s, m, K.eyes, p.eyes, i); c.restore(); }
+    c.restore();
+    if (!squash) { c.save(); c.translate(one ? 0 : f * .2, g.top); hair.d(c, K.hair, w, g, s); c.restore(); }
+    if (horn.mid) doHorns();
+    if (p.hat !== 'none') { c.save(); c.translate(one ? 0 : f * .2, g.top + 3); hat.d(c, K.hat, s, g); c.restore(); }
+    if (!mask.under && p.specs !== 'none') at(c, F2, eyeY + faceDown, 0, () => mask.d(c, K.specs, sg));
+    Kit.props(c, s, { x: F2, eyeY: eyeY + faceDown, gap: Math.max(7, sg.gap), headY: 0, head: Math.max(22, g.side + 2) });
+    c.restore();
+    if (one) { if (p.neck !== 'none') { c.save(); c.translate(f * .5, -bodyH * .3); necks[p.neck].d(c, K.neck, s); c.restore(); } paintArms(); }
+    if (p.held !== 'none' && !s.holding && !m.sleep) limbs(c, s, shoulder[0], shoulder[1], (i, q) => { if (i < 0) return; c.translate(0, arm.e); at(c, 1, 2, q + .12, () => carries[p.held].d(c, K.held, s)); if (!arm.whole) hands[p.hands].d(c, K.hands, s); });
+    c.restore();
+  };
+};
+const limbs = (c, s, x, y, paint) => {
+  if (s.holding && !s.reaching) { const here = c.getTransform(); s.reaching = () => { c.save(); c.setTransform(here); limbs(c, s, x, y, paint); c.restore(); }; return; }   // the engine draws what it's holding first
+  const up = Kit.mood(s).up;
+  for (const i of [-1, 1]) {
+    let q = .5 + up * 2; if (s.act === 'dance') q += Math.sin(s.t * 7 + i) * .5; if (s.air) q += Math.sin(s.t * 16 + i) * .3; if (s.holding) q = -.72;
+    c.save(); c.translate(i * x, y); c.rotate(-i * q); paint(i, q); c.restore();
+  }
+};
+const eye = (c, s, m, k, kind, i) => {
+  if (m.shut || (s.blink && !m.joy && !m.dizzy)) { c.strokeStyle = k.ink; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath(); c.arc(0, -2, 5.5, .3, 2.84); c.stroke(); if (kind === 'lashes') { c.save(); c.scale(i || 1, 1); L(c, k.ink, 1.7, 'M3.500 2.500L6 5.500M0 3.500V7'); c.restore(); } return; }
+  if (m.joy) { c.strokeStyle = k.ink; c.lineWidth = 2.6; c.lineCap = 'round'; c.beginPath(); c.arc(0, 3, 5.5, 3.5, 5.9); c.stroke(); return; }
+  if (m.dizzy) { c.strokeStyle = k.ink; c.lineWidth = 2.2; c.beginPath(); for (let n = 0; n < 22; n++) { const q = n * .6 + s.t * 8 * (i || 1); c.lineTo(Math.cos(q) * n * .3, Math.sin(q) * n * .3); } c.stroke(); return; }
+  eyes[kind].d(c, k, s.lookX, s.lookY, m.big, i, s);
+  if (s.act === 'yuck' || s.act === 'sad') { const q = (s.act === 'sad' ? -2 : 2) * (i || 1); L(c, k.ink, 2.4, `M-6 ${-11 + q}L6 ${-11 - q}`); }
+  if (s.low) { c.fillStyle = k.lid; c.beginPath(); c.arc(0, 0, 9.5, Math.PI, 0); c.fill(); }
+};
+/* ================= what it's like ================= */
+const minds = {
+  sunny:  { n: 'Sunny', say: 'Happy about everything', lines: { hello: ['Hi! Hi hi hi!', 'Today’s a good one.'], back: ['You’re back! Yay!'], poke: ['Hee hee!', 'Boop!', 'Do it again!', 'That’s my tummy.'], woken: ['Good morning, everything!'], petted: ['I like you.', 'Best day.', 'Mmm, cozy.'], popped: ['Wheee! Pop!'] } },
+  silly:  { n: 'Silly', say: 'Nothing it says makes sense', lines: { hello: ['Banana!', 'Hello, giant thumb!'], back: ['I counted to purple!'], poke: ['Moo.', 'Honk!', 'Wrong number!', 'My elbow is asleep.'], woken: ['I dreamed I was soup.'], petted: ['Purr. Wait, do I purr?', 'Blorp.'], popped: ['I am confetti now.'] } },
+};
+const reactions = {
+  audio: { say: 'This is my song!', act: 'dance', secs: 5, fx: 'phones' }, image: { say: 'Ooh, colors.', act: 'happy', secs: 4 }, code: { say: 'Very clever squiggles.', act: 'chew', secs: 4, fx: 'specs' }, doc: { say: 'And then what?', act: 'yawn', secs: 2, next: 'sleep' },
+  zip: { say: 'So full of air…', act: 'wide', secs: 2.6, fx: 'puff' }, sheet: { say: 'One, two, many!', act: 'chew', secs: 4, fx: 'specs', shower: '1234567890+=' }, video: { say: 'Look, it moves!', act: 'wide', secs: 4 }, app: { say: 'Yuck. Nope.', act: 'yuck', secs: 2, spit: true }, folder: { say: 'Anything in there?', act: 'look', secs: 2.5 }, odd: { say: 'Tastes odd.', act: 'yuck', secs: 2 },
+};
+const build = recipe => {
+  const r = tidy(recipe), mind = minds[r.mind];
+  return { name: r.name, recipe: r, smoke: colorOf(r, 'body'), puff: light(colorOf(r, 'body'), .7), loves: r.loves, ignores: r.ignores,
+    lines: { lowBattery: ['Getting sleepy…'], passed: ['We did it!', 'High five!'], failed: ['We’ll get it next time.'], ...mind.lines }, reactions, draw: painter(r) };
+};
+const made = build(RECIPE), paint = made.draw;
+made.draw = (c, s) => { c.save(); c.translate(0 * (s.dir || 1), 0); c.scale(1, 1); paint(c, s); c.restore(); };
+return made;
+})()
