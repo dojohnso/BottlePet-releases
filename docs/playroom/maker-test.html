@@ -53,8 +53,9 @@ dialog{max-height:94vh;overflow:auto}
 .show{position:relative;min-height:0;overflow:hidden}#stand{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.found{position:absolute;left:max(14px,env(safe-area-inset-left,0px));top:4px;margin:0;font-size:13px;opacity:.75;pointer-events:none}
 .luck{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:10px;display:grid;gap:8px;justify-items:end}.luck button{height:46px;padding:0 16px;border-radius:23px;background:#fff8f0;font-size:16px}.luck .all{height:56px;border-radius:28px;background:#d9573f;color:#fff;font-size:19px;display:flex;align-items:center;gap:9px;padding:0 20px 0 14px;box-shadow:0 5px 0 #a83c28}.luck .all:active{transform:translateY(4px);box-shadow:0 1px 0 #a83c28}.luck svg{width:28px;height:28px}.luck .back:disabled{opacity:.4}
 .pick{min-height:0;display:flex;flex-direction:column;background:var(--tray);border-radius:24px 24px 0 0;box-shadow:0 -4px 20px #43202c30;overflow:hidden;padding-right:env(safe-area-inset-right,0px)}
-.groups{flex:none;display:flex;justify-content:space-around;padding:8px 6px 4px}.groups button{flex:1;max-width:92px;height:62px;border-radius:16px;display:grid;place-items:center;align-content:center;gap:1px;font-size:12px}.groups svg{width:34px;height:34px}.groups [aria-pressed=true]{background:#f6dcb8}
-.tabs,.colors{flex:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 12px;touch-action:pan-x}.tabs::-webkit-scrollbar,.colors::-webkit-scrollbar{display:none}.tabs button{flex:none;height:40px;padding:0 15px;border-radius:20px;background:#fbe3bf;white-space:nowrap}.tabs [aria-pressed=true]{background:#128c81;color:#fff}
+.groups{flex:none;display:flex;justify-content:space-around;padding:8px 6px 0}.groups button{flex:1;max-width:104px;height:62px;border-radius:16px 16px 0 0;display:grid;place-items:center;align-content:center;gap:1px;font-size:12px}.groups svg{width:34px;height:34px}.groups [aria-pressed=true]{background:#f6dcb8}
+.tabs{background:#f6dcb8}.pick .tabs{gap:6px;padding:8px 10px}
+.tabs,.colors{flex:none;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 12px;touch-action:pan-x}.tabs::-webkit-scrollbar,.colors::-webkit-scrollbar{display:none}.tabs button{flex:1 0 52px;max-width:104px;height:58px;padding:0 2px;border-radius:14px;background:#fff8f0;white-space:nowrap;display:grid;place-items:center;align-content:center;gap:2px;font-size:12px}.tabs svg{width:28px;height:28px}.tabs [aria-pressed=true]{background:#c9ece4;box-shadow:inset 0 0 0 3px #128c81}
 .colors{align-items:center;padding-block:7px}.colors[hidden]{display:none}.colors .usual{flex:none;height:38px;padding:0 14px;border-radius:19px;border:2px solid #e3bd8c;font-size:14px}.colors .usual[aria-pressed=true]{border-color:var(--ink)}.dab{flex:none;width:38px;height:38px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px #43202c22}.dab[aria-pressed=true]{box-shadow:0 0 0 3px var(--tray),0 0 0 6px var(--ink)}
 .any{flex:none;width:44px;height:44px;border-radius:50%;background:conic-gradient(#e8574a,#f6cf4f,#5fb86a,#4f93dc,#8a66cf,#e8574a);position:relative;overflow:hidden}.any input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 #parts{flex:1;min-height:0;overflow-y:auto;padding:4px 12px 12px;touch-action:pan-y;overscroll-behavior:contain}#parts.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;align-content:start}#parts.grid button{border-radius:18px;background:#fff8f0;padding:4px 4px 8px;font-size:13px;line-height:1.15;touch-action:pan-y;display:flex;flex-direction:column;align-items:center}#parts canvas{width:100%;aspect-ratio:1;display:block;pointer-events:none}#parts [aria-pressed=true]{background:#c9ece4;box-shadow:inset 0 0 0 3px #128c81}#parts .locked{background:#f8e6cd;color:#8a6a58}
@@ -64,8 +65,8 @@ dialog{max-height:94vh;overflow:auto}
 .pick footer{flex:none;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}.pick footer:not(:has(button:not([hidden]))){display:none}.pick footer button{flex:1;height:44px;border-radius:14px;background:#fbe3bf;font-size:15px}.pick footer button[hidden]{display:none}.pin[aria-pressed=true]{background:var(--ink)!important;color:#fff}
 #note{z-index:90}body:has(#maker:not([hidden])) #note{top:calc(max(18px,env(safe-area-inset-top,0px)) + 48px)}
 @media(orientation:landscape){#maker{grid-template:auto minmax(0,1fr)/minmax(0,42fr) minmax(0,58fr)}#maker header{grid-column:1/-1}.pick{border-radius:24px 0 0 0}}
-@media(orientation:landscape) and (max-height:500px){#maker header{padding-top:6px;padding-bottom:4px}#maker header button,#title{height:40px}.groups{padding:4px 6px 0}.groups button{height:40px;display:flex;justify-content:center;align-items:center;gap:5px}.groups svg{width:24px;height:24px}.tabs button{height:34px}.colors{padding-block:4px}.dab,.colors .usual{height:32px}.dab{width:32px}.any{width:36px;height:36px}.pick footer{padding-block:4px}.pick footer button{height:36px}#parts.grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}}
-@media(min-width:760px) and (min-height:700px){#parts.grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}#parts.grid button{font-size:15px}.groups button{font-size:14px;height:70px}.groups svg{width:40px;height:40px}.found{font-size:16px}#parts.mind{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+@media(orientation:landscape) and (max-height:500px){#maker header{padding-top:6px;padding-bottom:4px}#maker header button,#title{height:40px}.groups{padding:4px 6px 0}.groups button{height:40px;display:flex;justify-content:center;align-items:center;gap:5px}.groups svg{width:24px;height:24px}.pick .tabs{padding:5px 10px}.tabs button{height:36px;flex-basis:auto;max-width:none;padding:0 4px;display:flex;justify-content:center;align-items:center;gap:3px}.tabs svg{width:18px;height:18px}.pick .tabs{gap:4px}.colors{padding-block:4px}.dab,.colors .usual{height:32px}.dab{width:32px}.any{width:36px;height:36px}.pick footer{padding-block:4px}.pick footer button{height:36px}#parts.grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}}
+@media(min-width:760px) and (min-height:700px){#parts.grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}#parts.grid button{font-size:15px}.groups button{font-size:14px;height:70px}.groups svg{width:40px;height:40px}.tabs button{height:72px;font-size:14px;max-width:120px}.tabs svg{width:36px;height:36px}.pick .tabs{gap:10px;padding:10px 14px}.found{font-size:16px}#parts.mind{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
 </style></head><body>
 <div id="room">
 <svg id="back" aria-hidden="true"></svg>
@@ -2307,6 +2308,36 @@ const GROUPS = [
   ['Extras', ['outfit', 'neck', 'back', 'tail', 'held'], '<path d="M24 24L8 12V36ZM24 24L40 12V36Z" fill="#d9573f"/><circle cx="24" cy="24" r="5" fill="#f3b73e"/>'],
   ['Self', ['mind', 'tastes'], '<path d="M24 41C10 32 5 24 6 16C8 6 20 6 24 14C28 6 40 6 42 16C43 24 38 32 24 41Z" fill="#ee7a5e"/>'],
 ];
+const dot = (x, y, r = 2.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#43202c" stroke="none"/>`, G1 = '#5bb98c', CREAM = '#fff3e3', TAN = '#f6e3b4', YEL = '#f3b73e', REDDISH = '#d9573f', PNK = '#f59db0', BLU = '#8fd8f0', PUR = '#a67fe0', BRN = '#a8664a';
+const ICONS = {   // one for each kind of part
+  body: `<path d="M24 5C13 5 9 19 9 29S15 43 24 43 39 39 39 29 35 5 24 5Z" fill="${G1}"/><ellipse cx="24" cy="30" rx="8" ry="9" fill="${TAN}" stroke="none"/>`,
+  head: `<path d="M5 25C5 12 13 7 24 7S43 12 43 25 35 41 24 41 5 38 5 25Z" fill="${G1}"/>${dot(17, 23, 3)}${dot(31, 23, 3)}<path d="M19 31Q24 35 29 31"/>`,
+  skin: `<rect x="6" y="6" width="36" height="36" rx="10" fill="${YEL}"/><g fill="${BRN}" stroke="none"><circle cx="17" cy="16" r="4.500"/><circle cx="32" cy="20" r="3.500"/><circle cx="19" cy="31" r="3.500"/><circle cx="32" cy="33" r="5"/></g>`,
+  sizes: `<path d="M8 40L40 8M8 27V40H21M27 8H40V21" stroke-width="4.500"/>`,
+  eyes: `<ellipse cx="14" cy="24" rx="9.500" ry="12" fill="#fff"/><ellipse cx="34" cy="24" rx="9.500" ry="12" fill="#fff"/>${dot(16, 25, 5)}${dot(36, 25, 5)}`,
+  count: `<circle cx="24" cy="13" r="8" fill="#fff"/><circle cx="12" cy="33" r="8" fill="#fff"/><circle cx="36" cy="33" r="8" fill="#fff"/>${dot(24, 13, 3.5)}${dot(12, 33, 3.5)}${dot(36, 33, 3.5)}`,
+  nose: `<ellipse cx="24" cy="25" rx="18" ry="13" fill="${PNK}"/><ellipse cx="17.500" cy="25" rx="2.500" ry="5" fill="#43202c" stroke="none"/><ellipse cx="30.500" cy="25" rx="2.500" ry="5" fill="#43202c" stroke="none"/>`,
+  mouth: `<path d="M6 16Q24 22 42 16Q40 38 24 38T6 16Z" fill="#8a2436"/><path d="M10 17.500Q24 21.500 38 17.500L37 23Q24 27 11 23Z" fill="#fff" stroke="none"/><ellipse cx="24" cy="34" rx="7" ry="3" fill="${PNK}" stroke="none"/>`,
+  cheeks: `<circle cx="24" cy="24" r="18" fill="${TAN}"/><path d="M15 19Q17.500 16 20 19M28 19Q30.500 16 33 19M20 31Q24 34 28 31"/><circle cx="13" cy="26" r="4.500" fill="#ff8a80" stroke="none"/><circle cx="35" cy="26" r="4.500" fill="#ff8a80" stroke="none"/>`,
+  beard: `<path d="M24 20C31 12 36 22 43 17C44 29 31 33 24 26C17 33 4 29 5 17C12 22 17 12 24 20Z" fill="${BRN}"/>`,
+  ears: `<path d="M14 43Q5 6 14 5T22 43ZM26 43Q25 6 34 5T34 43Z" fill="${G1}"/><path d="M16 36Q11 14 14.500 13T18.500 36ZM30 36Q30 14 33.500 13T32 36Z" fill="${PNK}" stroke="none"/>`,
+  horns: `<path d="M20 40Q4 34 7 8Q12 22 24 28Q36 22 41 8Q44 34 28 40Z" fill="${TAN}"/><path d="M10 25L16 21M38 25L32 21"/>`,
+  hair: `<path d="M6 40Q2 24 9 18L10 7L18 13L24 4L30 13L38 7L39 18Q46 24 42 40Q38 27 24 27T6 40Z" fill="${BRN}"/>`,
+  hat: `<path d="M13 34L15 8Q24 4 33 8L35 34Z" fill="${PUR}"/><path d="M13.500 26Q24 30 34.500 26L35 34H13Z" fill="${REDDISH}"/><ellipse cx="24" cy="36" rx="20" ry="5" fill="${PUR}"/>`,
+  specs: `<circle cx="13" cy="25" r="9" fill="${BLU}" stroke-width="3.500"/><circle cx="35" cy="25" r="9" fill="${BLU}" stroke-width="3.500"/><path d="M22 24Q24 21 26 24" stroke-width="3.500"/>`,
+  arms: `<path d="M7 33Q5 11 17 7Q24 6 23 13Q18 15 18 22Q28 14 37 21Q46 31 37 39Q22 44 7 33Z" fill="${G1}"/><path d="M27 28Q31 24 35 27"/>`,
+  hands: `<path d="M14 43V30L8 23Q6 18 11 19L16 23V9Q18 5 20 9V20 6Q23 2 25 6V20 8Q28 4 30 8V22 13Q33 9 35 13V31Q35 38 32 43Z" fill="${TAN}"/>`,
+  legs: `<path d="M9 5H22V36Q22 40 18 40H9ZM26 5H39V40H30Q26 40 26 36Z" fill="${G1}"/>`,
+  feet: `<ellipse cx="24" cy="31" rx="12" ry="11" fill="${YEL}"/><ellipse cx="9" cy="19" rx="4.500" ry="6" fill="${YEL}"/><ellipse cx="19" cy="11" rx="4.500" ry="6" fill="${YEL}"/><ellipse cx="30" cy="11" rx="4.500" ry="6" fill="${YEL}"/><ellipse cx="40" cy="19" rx="4.500" ry="6" fill="${YEL}"/>`,
+  outfit: `<path d="M16 7L4 15L9 24L13 22V42H35V22L39 24L44 15L32 7Q24 15 16 7Z" fill="${BLU}"/>`,
+  neck: `<path d="M24 24L6 13V35ZM24 24L42 13V35Z" fill="${REDDISH}"/><circle cx="24" cy="24" r="5" fill="${YEL}"/>`,
+  back: `<path d="M22 24C18 6 5 6 5 15S14 26 22 24ZM22 25C10 26 8 34 13 38S22 34 22 25ZM26 24C30 6 43 6 43 15S34 26 26 24ZM26 25C38 26 40 34 35 38S26 34 26 25Z" fill="#f0883a"/><path d="M24 14V37" stroke-width="4"/>`,
+  tail: `<path d="M7 41C9 25 15 23 19 15Q23 6 38 5Q46 18 38 29Q29 42 7 41Z" fill="#f0903a"/><path d="M38 5Q46 18 38 29Q34 23 29 23Q31 12 38 5Z" fill="${CREAM}"/>`,
+  held: `<path d="M8 41L28 21" stroke-width="5"/><path d="M31 4L34 13L44 14L36 20L39 30L31 24L22 29L26 20L18 13L28 13Z" fill="${YEL}"/>`,
+  mind: `<path d="M8 8H40Q44 8 44 12V29Q44 33 40 33H24L13 42V33H8Q4 33 4 29V12Q4 8 8 8Z" fill="#fff"/>${dot(16, 18)}${dot(32, 18)}<path d="M18 24Q24 29 30 24"/>`,
+  tastes: `<path d="M24 41C10 32 5 24 6 16C8 6 20 6 24 14C28 6 40 6 42 16C43 24 38 32 24 41Z" fill="#ee7a5e"/>`,
+};
+const SHORT = { count: 'Count', mind: 'Character', tastes: 'Likes' };
 const EXTRA = { sizes: 'Sizes', mind: 'Personality', tastes: 'Favorites' };
 const SWATCHES = '#fff8f0 #f3dfae #e0b98c #b98a5c #7a4a2e #43302c #2f2a3a #6f7a88 #b3bdc8 #f7a8b8 #e8799a #d9483b #a8323c #f0903a #f3b73e #ffe066 #c5d94a #6fb84e #2f8f5b #5bb98c #2f9c8c #4fc0c9 #8fd3f0 #4f93dc #34559c #5a4a9c #8d62c9 #c9a0e0'.split(' ');
 const TASTES = { ball: 'Ball', duck: 'Duck', rocket: 'Rocket', bubbles: 'Bubbles', trampoline: 'Trampoline', chest: 'Toy chest', books: 'Books', window: 'Window', bed: 'Bed', lamp: 'Lamp', carrying: 'Carrying things' };
@@ -2333,7 +2364,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 const drawTabs = () => {
   const G = $('#maker .groups'), T = $('#maker .tabs'); G.replaceChildren(); T.replaceChildren();
   GROUPS.forEach(([label, list, art], i) => { const b = button(label, S(art), i === group); b.onclick = () => { group = i; tab = list[0]; drawTabs(); drawParts(); }; G.append(b); });
-  for (const k of GROUPS[group][1]) { const b = el('button', '', EXTRA[k] || Parts.slots[k].n); b.setAttribute('aria-pressed', k === tab); b.onclick = () => { tab = k; drawTabs(); drawParts(); }; T.append(b); if (k === tab) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'center' })); }
+  for (const k of GROUPS[group][1]) { const b = button(SHORT[k] || EXTRA[k] || Parts.slots[k].n, S(ICONS[k]), k === tab); b.onclick = () => { tab = k; drawTabs(); drawParts(); }; T.append(b); if (k === tab) requestAnimationFrame(() => b.scrollIntoView({ block: 'nearest', inline: 'center' })); }
 };
 const recolor = v => { if (v) R.c[tab] = v; else delete R.c[tab]; changed(false); drawParts(true); };
 const drawColors = () => {
