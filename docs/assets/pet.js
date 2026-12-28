@@ -249,6 +249,7 @@ const orbit = {
   name: 'Orbit',
   loves: ['rocket', 'window'], ignores: ['duck'],   // things in the playroom
   smoke: '#4f6bd0', puff: '#c9d4ff',
+  restless: true,   // the moon never stops, so it's drawn a little more often
 
   lines: {
     hello: ['Contact!'], back: ['Signal reacquired.'],
@@ -385,7 +386,7 @@ const pick = list => list[R() * list.length | 0], now = () => performance.now() 
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const G = 1900, CHILL = 0, BOUNCE = 2;
-const S = { energy: 1, size: 1.1 };
+const S = { energy: 1, size: 1.1, smooth: false };   // smooth: for the playroom, which is watched up close and isn't open all day
 let who = window.Characters.genie, whoId = 'genie';
 // The Mac around the pet, sent over by Swift. windows are front to back: {id,x,y,w,h}
 // screens are the ones it may use: {id,x,y,w,h,menu,dock}, where menu is the menu bar's height
@@ -829,17 +830,20 @@ const draw = t => {
 };
 
 /* ---------- loop: stops in the bottle, and draws less often when little is moving ---------- */
-let running = false, prev = 0, timer = 0;
+let running = false, prev = 0, timer = 0, due = 0;
+// Only ever one frame on its way. Asking twice would start a second loop that never ends.
+const ask = () => { if (!due) due = requestAnimationFrame(frame); };
 const framesPerSecond = () => {
   if (P.mode !== 'ground' || parts.length || near || grab || Math.abs(P.sq) > .02 || Math.abs(P.vs) > .3 || Math.abs(P.lean) > .02) return 60;
   if (P.carry) return 60;
-  if (P.act === 'sleep') return 10;
+  if (P.act === 'sleep') return S.smooth ? 20 : 10;
   if (P.act === 'hold') return 30;
-  if (P.act === 'sit' || P.act === 'idle' || P.act === 'look') return sayT > 0 || now() - M.t < .5 ? 20 : 12;
+  if (S.smooth) return P.act === 'sit' || P.act === 'idle' || P.act === 'look' ? 30 : 60;
+  if (P.act === 'sit' || P.act === 'idle' || P.act === 'look') return who.restless ? 24 : sayT > 0 || now() - M.t < .5 ? 20 : 12;
   return P.act === 'walk' || P.act === 'yawn' || P.act === 'wide' || P.act === 'sad' ? 30 : 60;
 };
 const frame = () => {
-  timer = 0;
+  due = 0; if (timer) { clearTimeout(timer); timer = 0; }
   const t = now(), dt = Math.min(P.mode === 'ground' ? .15 : .05, t - prev);
   prev = t; step(dt);
   parts = parts.filter(p => (p.l -= dt) > 0);
@@ -848,11 +852,11 @@ const frame = () => {
   if (P.mode === 'home') { running = false; document.querySelectorAll('.float').forEach(e => e.remove()); return; }
   const fps = framesPerSecond();
   // Aim a little early, since the frame itself waits for the screen's next refresh.
-  if (fps < 60) timer = setTimeout(() => requestAnimationFrame(frame), 1000 / fps - 10); else requestAnimationFrame(frame);
+  if (fps < 60) timer = setTimeout(() => { timer = 0; ask(); }, 1000 / fps - 10); else ask();
 };
-const wake = () => { if (!running) { running = true; prev = now(); requestAnimationFrame(frame); } };
+const wake = () => { if (!running) { running = true; prev = now(); ask(); } };
 // Something just happened, so don't sit out the rest of a slow frame.
-const nudge = () => { if (timer) { clearTimeout(timer); timer = 0; requestAnimationFrame(frame); } };
+const nudge = () => { if (timer) { clearTimeout(timer); timer = 0; ask(); } };
 
 tell('ready', true);
 }
