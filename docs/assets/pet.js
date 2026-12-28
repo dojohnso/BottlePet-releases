@@ -839,7 +839,7 @@ const framesPerSecond = () => {
   if (P.act === 'sleep') return S.smooth ? 20 : 10;
   if (P.act === 'hold') return 30;
   if (S.smooth) return P.act === 'sit' || P.act === 'idle' || P.act === 'look' ? 30 : 60;
-  if (P.act === 'sit' || P.act === 'idle' || P.act === 'look') return who.restless ? 24 : sayT > 0 || now() - M.t < .5 ? 20 : 12;
+  if (P.act === 'sit' || P.act === 'idle' || P.act === 'look') return who.restless ? 24 : 20;
   return P.act === 'walk' || P.act === 'yawn' || P.act === 'wide' || P.act === 'sad' ? 30 : 60;
 };
 const frame = () => {
