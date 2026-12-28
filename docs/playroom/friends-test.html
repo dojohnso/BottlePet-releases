@@ -75,6 +75,7 @@ dialog{max-height:94vh;overflow:auto}
 #tray .pal,#pals div [aria-pressed=true]{background:#fde0d2;box-shadow:inset 0 0 0 3px #d9573f;position:relative}#tray .pal::after,#pals div [aria-pressed=true]::after{content:'';position:absolute;right:3px;top:3px;width:22px;height:22px;background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M12%2021C5%2015.500%202%2012.500%202%208.500A5.300%205.300%200%200%201%2012%206%205.300%205.300%200%200%201%2022%208.500C22%2012.500%2019%2015.500%2012%2021Z%22%20fill%3D%22%23d9573f%22%20stroke%3D%22%23fff8f0%22%20stroke-width%3D%222%22/%3E%3C/svg%3E")}.carry.big{width:90px;height:90px}.carry img{width:100%;height:100%}
 #pals{width:560px;max-width:94vw}#pals h2{margin:0 0 12px}#pals div{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;max-height:56vh;overflow-y:auto;margin-bottom:12px}#pals div button{margin:0;min-width:0;height:auto;padding:6px 4px 8px;border-radius:18px;background:#fbe3bf;font-size:14px;line-height:1.15;touch-action:pan-y}#pals div img{display:block;width:76px;height:76px;margin:0 auto;pointer-events:none}#pals form>button{width:100%;margin:6px 0 0}#pals [hidden]{display:none}
 @media(orientation:landscape) and (max-height:500px){#pals{padding-block:12px}#pals h2{margin-bottom:6px}#pals div{max-height:48vh}#pals div img{width:56px;height:56px}#pals form>button{width:calc(50% - 5px);margin:0 1px}}
+#tray .pal .heart{display:none}
 </style></head><body>
 <div id="room">
 <svg id="back" aria-hidden="true"></svg>
@@ -2765,10 +2766,10 @@ const tellWidget = () => {
   if (!inApp) return; const ch = window.Characters[saved.who]; if (!ch) return;
   native('pet', { id: saved.who, name: ch.name, smoke: ch.smoke, pokes: ch.lines.poke, pictures: Object.fromEntries(Object.entries(POSES).map(([k, o]) => [k, picture(ch, o).split(',')[1]])) });
 };
-const TWO = S('<path d="M4 41Q4 22 16 22T28 41Q28 43 26 43H6Q4 43 4 41Z" fill="#5bb98c"/><path d="M22 41Q22 16 33 16T44 41Q44 43 42 43H24Q22 43 22 41Z" fill="#f3b73e"/><circle cx="13" cy="32" r="1.800" fill="#43202c"/><circle cx="20" cy="32" r="1.800" fill="#43202c"/><circle cx="29.500" cy="28" r="1.800" fill="#43202c"/><circle cx="37" cy="28" r="1.800" fill="#43202c"/><path d="M31 33Q33.500 36 36 33M21 11C17 8 15 5 17.500 3.500Q20 2.500 21 5.500Q22 2.500 24.500 3.500C27 5 25 8 21 11Z" fill="#d9573f"/>');
-// The Friend button shows who's visiting, and wears the same outline and heart as their picture in the tray.
+const TWO = S('<path d="M4 41Q4 22 16 22T28 41Q28 43 26 43H6Q4 43 4 41Z" fill="#5bb98c"/><path d="M22 41Q22 16 33 16T44 41Q44 43 42 43H24Q22 43 22 41Z" fill="#f3b73e"/><circle cx="13" cy="32" r="1.800" fill="#43202c"/><circle cx="20" cy="32" r="1.800" fill="#43202c"/><circle cx="29.500" cy="28" r="1.800" fill="#43202c"/><circle cx="37" cy="28" r="1.800" fill="#43202c"/><path d="M31 33Q33.500 36 36 33" fill="none"/><path class="heart" d="M21 11C17 8 15 5 17.500 3.500Q20 2.500 21 5.500Q22 2.500 24.500 3.500C27 5 25 8 21 11Z" fill="#d9573f"/>');
+// While someone's visiting, the Friend button wears the same outline and heart as their picture in the tray.
 const friendLook = () => {
-  const b = $('#friend'), ch = window.Characters[saved.pal]; if (!b) return; b.innerHTML = ch ? portrait(ch) : TWO; b.append('Friend'); b.classList.toggle('pal', !!ch);
+  const b = $('#friend'), ch = window.Characters[saved.pal]; if (!b) return; b.innerHTML = TWO; b.append('Friend'); b.classList.toggle('pal', !!ch);
   b.setAttribute('aria-label', ch ? `Friend: ${ch.name}. Change or say goodbye` : 'Invite a friend');
 };
 const marks = () => { friendLook(); tray.querySelectorAll('[data-who]').forEach(o => { o.setAttribute('aria-pressed', o.dataset.who === saved.who); o.classList.toggle('pal', o.dataset.who === saved.pal); }); };
