@@ -158,7 +158,7 @@
     card.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
   };
   const settle = answer => { const f = choosing; choosing = null; f?.(answer); };
-  const putAway = () => { if (!card) return; const focused = card.contains(root.activeElement); card.hidden = true; root.querySelector('.say').style.visibility = ''; if (focused) bottle.focus({ preventScroll: true }); };
+  const putAway = brb => { if (!card) return; const focused = !brb && card.contains(root.activeElement); card.hidden = true; root.querySelector('.say').style.visibility = ''; if (focused) bottle.focus({ preventScroll: true }); };
   // Everything it was in the middle of is over: whoever is waiting for an answer gets null.
   const clear_ = () => { trip++; aim = null; showing = false; settle(null); arrival?.(false); arrival = null; if (!ring) return; putAway(); ring.hidden = true; if (ready) send('stay', false); soon(); };
   const comeOut = async () => {
@@ -172,13 +172,16 @@
     card.hidden = false; root.querySelector('.say').style.visibility = 'hidden'; if (focused) (row.querySelector('.main') || card.querySelector('.shut')).focus({ preventScroll: true }); arrange();
   };
   const choice = (text, buttons, note) => new Promise(r => { choosing = r; write(text, buttons, note); });
-  // Scrolls to something if it's out of sight, outlines it and calls then(), so the words never wait for the pet. The pet follows.
+  // Scrolls to something if it's out of sight and sends the pet there. When it lands, the thing is outlined and then() brings up the words.
+  // If it's held up on the way, they come without it.
   const walkTo = async (el, mine, then) => {
-    arrival?.(false); arrival = null; putAway(); aim = el; showing = false; soon(); for (let i = 0; !ready && i < 100 && !gone; i++) await sleep(100); if (!ready || gone || mine !== trip) return false; if (home) out();
+    arrival?.(false); arrival = null; const typing = card?.contains(root.activeElement); putAway(true); aim = el; showing = false; soon(); for (let i = 0; !ready && i < 100 && !gone; i++) await sleep(100); if (!ready || gone || mine !== trip) return false; if (home) out();
     let r = el.getBoundingClientRect(); if (r.top < 130 * size || r.bottom > innerHeight - 70) { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: slow.matches ? 'auto' : 'smooth' }); for (let i = 0, was = NaN; i < 30; i++) { await sleep(60); const y = el.getBoundingClientRect().top; if (Math.abs(y - was) < 1) break; was = y; } }
     if (mine !== trip) return false; r = el.getBoundingClientRect(); if (!r.width || !el.getClientRects().length) { warn('what it was asked to go to isn’t showing on the page.'); aim = null; then?.(); return false; }
-    showing = true; stage.style.opacity = 1; lastWorld = ''; world(); then?.(); arrange(); const on = stands(r), n = ++count, came = new Promise(done => { arrival = done; }); waitingFor = n;
+    stage.style.opacity = 1; lastWorld = ''; world(); const on = stands(r), n = ++count, came = new Promise(done => { arrival = done; }); waitingFor = n;
     send('go', on ? { n, id: number(el), look: r.left + r.width / 2 } : { n, x: spot(r), y: r.bottom, look: r.left + r.width / 2 });   // with no room on top, it waits underneath
+    await Promise.race([came, sleep(2200)]); if (mine !== trip || aim !== el) return false;
+    showing = true; then?.(); arrange(); if (typing) (card.querySelector('.main') || card.querySelector('.shut')).focus({ preventScroll: true });
     return await came;
   };
   let waitingFor = 0;

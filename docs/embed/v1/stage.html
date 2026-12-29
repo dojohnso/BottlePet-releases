@@ -581,14 +581,16 @@ const hop = (s, x) => {
 };
 
 /* ---------- bottle ---------- */
+// Which way the room is: to the left, unless the bottle is over on the left itself. 1 is left, and -1 is right.
+const roomy = () => World.bottle.x < cellar().x + cellar().w * .4 ? -1 : 1;
 const besideBottle = () => {
   const s = cellar();
-  return { x: clamp(World.bottle.x - Math.min(s.w * .25, 330), s.x + 50, s.x + s.w - 60), y: s.y + Math.min(s.h * .4, 340) };
+  return { x: clamp(World.bottle.x - roomy() * Math.min(s.w * .25, 330), s.x + 50, s.x + s.w - 60), y: s.y + Math.min(s.h * .4, 340) };
 };
 const comeOut = line => {
   if (P.mode !== 'home') return;
   P.to = besideBottle();
-  P.mode = 'pour'; P.e = 0; P.dir = -1; P.act = 'idle';
+  P.mode = 'pour'; P.e = 0; P.dir = -roomy(); P.act = 'idle';
   P.landed = () => talk(pick(who.lines[line] || who.lines.hello));
   wake();
 };
@@ -600,8 +602,8 @@ const goHome = () => {
   P.to = { x: P.x, y: P.y }; P.mode = away ? 'poof' : 'sip'; P.e = 1; P.fx = P.next = P.shower = null; P.act = 'idle'; grab = null; near = false; hush();
 };
 const path = u => {
-  const q = P.to, a = 1 - u, mx = World.bottle.x, my = World.bottle.y ?? cellar().y + cellar().menu * .4;
-  return { x: a * a * a * mx + 3 * a * a * u * (mx + 10) + 3 * a * u * u * (q.x + 90) + u * u * u * q.x,
+  const q = P.to, a = 1 - u, d = roomy(), mx = World.bottle.x, my = World.bottle.y ?? cellar().y + cellar().menu * .4;
+  return { x: a * a * a * mx + 3 * a * a * u * (mx + 10 * d) + 3 * a * u * u * (q.x + 90 * d) + u * u * u * q.x,
            y: a * a * a * my + 3 * a * a * u * (my + 70) + 3 * a * u * u * (q.y - 150) + u * u * u * q.y };
 };
 const overBottle = (x, y) => on(x, y) === cellar() && Math.abs(x - World.bottle.x) < 44 && (World.bottle.y == null ? y < cellar().y + cellar().menu + 26 : Math.abs(y - World.bottle.y) < 70);
