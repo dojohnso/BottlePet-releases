@@ -1,0 +1,93 @@
+({
+  name: 'Dr Wren',
+  smoke: '#2f9c95',
+  puff: '#cdeeea',
+  loves: ['books', 'chest', 'window'], ignores: ['trampoline'],
+  lines: {
+    hello: ['Hello. How are we today?', 'Dr Wren, at your service.'],
+    back: ['Welcome back. Vitals look good.', 'There you are. Shall we?'],
+    poke: ['That tickles.', 'Yes? Where does it hurt?', 'Gently, please.', 'Reflexes: excellent.'],
+    woken: ['Just resting my eyes.', 'I was on call. Mostly.'],
+    petted: ['Very kind of you.', 'That helps. Thank you.', 'Pulse is steady.'],
+    lowBattery: ['Running low on charge.', 'A short break is advised.'],
+    popped: ['Note to self: no zips.', 'Well. That was a lesson.'],
+    passed: ['Clean bill of health.', 'Discharged. Nicely done.', 'All green. Lovely.'],
+    failed: ['Let us look at the chart.', 'Read the error. Gently.', 'Treatable. Try again.'],
+  },
+  reactions: {
+    audio:  { say: 'Ah, a good steady rhythm.', act: 'dance', secs: 4, fx: 'phones' },
+    image:  { say: 'Let me see the scan.', act: 'look', secs: 4, fx: 'specs' },
+    code:   { say: 'Curious. Where does it hurt?', act: 'chew', secs: 4, fx: 'specs' },
+    doc:    { say: 'Lovely, a full history.', act: 'sit', secs: 4, fx: 'specs' },
+    zip:    { say: 'Some swelling... oh dear.', act: 'wide', secs: 2.6, fx: 'puff' },
+    sheet:  { say: 'Checking the dosages.', act: 'chew', secs: 4, fx: 'specs', shower: '0123456789mg%' },
+    video:  { say: 'Telehealth? How modern.', act: 'wide', secs: 4 },
+    app:    { say: 'Not on my formulary.', act: 'yuck', secs: 2, spit: true },
+    folder: { say: 'A patient file. Let me see.', act: 'look', secs: 3 },
+    odd:    { say: 'Unknown. Fascinating.', act: 'look', secs: 3 },
+  },
+
+  draw(c, s) {
+    const m = Kit.mood(s), e = Kit.ellipse, f = s.dir * 3.5;
+    const k = Kit.colors(s, { coat: '#f7f8fa', coatShade: '#c9d3dc', scrub: '#2f9c95', skin: '#f2c6a4', hair: '#5a3a2a', hairDark: '#3f271c', steth: '#5b6470', bell: '#c4ccd4', legs: '#26605c', cross: '#d9483b' });
+
+    Kit.legs(c, s, k.legs, 9);
+    if (m.sit) c.translate(0, 3);
+
+    // bun at the back, swaying
+    const bx = f - s.sway * .7 + Math.sin(s.t * 2) * .8, by = m.sleep ? -76 : -81;
+    c.fillStyle = k.hairDark; e(c, bx, by, 9, 8);
+    c.fillStyle = k.hair; e(c, bx - 1.5, by - 1.5, 6, 5);
+
+    // back hair
+    c.fillStyle = k.hair; e(c, f * .6, -55, 22, 20);
+
+    // white coat
+    const g = c.createLinearGradient(-20, -40, 20, -4);
+    g.addColorStop(0, k.coat); g.addColorStop(1, k.coatShade);
+    c.fillStyle = g; c.beginPath();
+    c.moveTo(-13, -38); c.bezierCurveTo(-20, -30, -25, -16, -24, -6);
+    c.quadraticCurveTo(0, 0, 24, -6);
+    c.bezierCurveTo(25, -16, 20, -30, 13, -38);
+    c.quadraticCurveTo(0, -41, -13, -38); c.fill();
+
+    // scrubs showing at the collar
+    c.fillStyle = k.scrub; c.beginPath();
+    c.moveTo(-8, -38.5); c.lineTo(0, -25); c.lineTo(8, -38.5); c.quadraticCurveTo(0, -40.5, -8, -38.5); c.fill();
+    c.strokeStyle = k.coatShade; c.lineWidth = 1.6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(0, -25); c.lineTo(0, -5); c.stroke();
+
+    // pocket with a cross
+    c.fillStyle = k.coatShade; c.fillRect(7, -21, 10, 8);
+    c.fillStyle = k.cross; c.fillRect(11, -20, 2, 6); c.fillRect(9, -18, 6, 2);
+
+    Kit.arms(c, s, 17, -34, () => {
+      c.fillStyle = k.coat; e(c, 0, 7, 5.5, 10);
+      c.fillStyle = k.skin; e(c, 0, 17, 4.5, 4.5);
+    });
+
+    // stethoscope, swinging from the neck
+    c.save(); c.translate(f * .4, -37);
+    c.rotate(-s.sway * .05 + Math.sin(s.t * 1.6) * .07 + (s.air ? Math.sin(s.t * 9) * .25 : 0));
+    c.strokeStyle = k.steth; c.lineWidth = 2.4; c.lineCap = 'round'; c.beginPath();
+    c.moveTo(-9, 0); c.quadraticCurveTo(-9, 14, 0, 16); c.quadraticCurveTo(9, 14, 9, 0);
+    c.moveTo(0, 16); c.lineTo(0, 21); c.stroke();
+    c.fillStyle = k.bell; e(c, 0, 24, 4, 4);
+    c.fillStyle = k.steth; e(c, 0, 24, 1.8, 1.8);
+    c.restore();
+
+    // head
+    c.fillStyle = k.skin; e(c, f, -54, 19, 18.5);
+
+    // fringe, kept well above the eyes
+    c.fillStyle = k.hair; c.beginPath();
+    c.moveTo(f - 20, -56); c.bezierCurveTo(f - 20, -76, f + 20, -76, f + 20, -56);
+    c.quadraticCurveTo(f + 12, -68, f + 2, -66); c.quadraticCurveTo(f - 10, -69, f - 20, -56); c.fill();
+
+    Kit.eyes(c, s, { x: f, y: -55, gap: 8, size: .75, lid: k.skin, ink: '#2a2a3a' });
+    Kit.mouth(c, s, { x: f, y: -42, ink: '#6a3f3a', inside: '#7a2a30' });
+    Kit.cheeks(c, s, f, -46, 13);
+
+    Kit.props(c, s, { x: f, eyeY: -55, gap: 8, size: .8, headY: -56, head: 21 });
+  },
+})

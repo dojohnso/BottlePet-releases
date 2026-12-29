@@ -62,5 +62,13 @@
     "by": "dojohnso - via Character Builder in iOS ",
     "added": "2026-12-27",
     "issue": 6
+  },
+  {
+    "id": "dr-wren",
+    "name": "Dr Wren",
+    "about": "A helpful doctor, useful for healthcare websites",
+    "by": "dojohnso",
+    "added": "2026-12-29",
+    "issue": 7
   }
 ]
