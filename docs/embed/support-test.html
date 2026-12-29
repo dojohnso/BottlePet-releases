@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Support pet test</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#1f2a3d;font:16px/1.5 system-ui,sans-serif}.bar{display:flex;align-items:center;gap:18px;padding:14px 24px;background:#1f3a5f;color:#fff}.bar b{margin-right:auto;font-size:18px}.bar a{color:#cfe0f5;text-decoration:none}.bar .b{color:#1f3a5f}
+main{max-width:1000px;margin:0 auto;padding:32px 20px 180px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px}h1{margin:0;font-size:28px}.note{margin:0;color:#56637a}section{background:#fff;border:1px solid #dde3ec;border-radius:12px;padding:22px}h2{margin:0 0 16px;font-size:20px}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}.head h2{margin:0 auto 0 0}button.b{min-height:42px;padding:0 18px;border:1px solid #c5cfdd;border-radius:8px;background:#fff;color:inherit;font:inherit;cursor:pointer}button.go{background:#2563a8;border-color:#2563a8;color:#fff}.x{min-width:42px;padding:0!important}
+input,select{width:100%;min-height:44px;padding:0 12px;border:1px solid #b9c4d4;border-radius:8px;background:#fff;color:inherit;font:inherit}label{display:grid;gap:4px;font-weight:600;font-size:15px}label input,label select{font-weight:400}form{display:grid;grid-template-columns:1fr 1fr;gap:16px}form>div{grid-column:1/-1;display:flex;gap:10px}input[aria-invalid=true]{border-color:#c0392b;background:#fdf1ef}
+.wide{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:11px 10px;text-align:left;border-bottom:1px solid #e6eaf1;white-space:nowrap}th{background:#f3f6fa;font-size:14px}.tag{padding:2px 10px;border-radius:12px;background:#e2f3e6;font-size:14px}.tag.late{background:#fde6d8}pre{margin:0;padding:16px;border-radius:10px;background:#18243a;color:#e3ebf7;overflow:auto;font-size:14px}@media(max-width:600px){form{grid-template-columns:1fr}.bar a{display:none}}</style></head><body>
+<div class="bar"><b>Acorn Supply</b><a href="#orders">Orders</a><a href="#new">New order</a><button class="b" id="help" type="button">Help</button></div>
+<main><div><h1>Orders</h1><p class="note">A pretend work app, for trying Bottle Pet as a helper. Tap the pet, or press Help. Try saving the empty form, too.</p></div>
+<section id="orders"><div class="head"><h2>Open orders</h2><input id="search" type="search" aria-label="Search orders" placeholder="Search orders" style="max-width:230px"><button class="b" id="export" type="button">Export</button><button class="b x" id="more" type="button" aria-label="More">⋯</button></div>
+<div class="wide"><table id="table"><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Status</th></tr></thead><tbody><tr><td>1042</td><td>Maple Street School</td><td>$318.00</td><td><span class="tag">Packed</span></td></tr><tr id="late"><td>1041</td><td>Birch Library</td><td>$96.50</td><td><span class="tag late">Late</span></td></tr><tr><td>1040</td><td>Cedar Clinic</td><td>$1,204.00</td><td><span class="tag">Sent</span></td></tr></tbody></table></div></section>
+<section id="new"><h2>New order</h2><form novalidate><label>Customer<input id="customer" autocomplete="off"></label><label>Email<input id="email" type="email" autocomplete="off"></label><label>Item<select id="item"><option>Paper, box of 10</option><option>Pens, box of 50</option></select></label><label>How many<input id="many" type="number" min="1" value="1"></label><div><button class="b go" id="save">Save order</button><button class="b" type="reset">Clear</button></div></form></section>
+<section><h2>The code behind it</h2><pre>const help = async () => {
+  const want = await BottlePet.ask('Hi! What can I help with?',
+    ['Show me around', 'Which order is late?', 'Nothing, thanks']);
+  if (want === 'Show me around') BottlePet.tour([
+    { on: '#search', say: 'Look up any order here.' },
+    { on: '#table',  say: 'These are your open orders.' },
+    { on: '#save',   say: 'Save a new order with this.' },
+  ]);
+  if (want === 'Which order is late?')
+    BottlePet.goTo('#late', 'This one! Birch Library is still waiting.');
+};
+BottlePet.on('click', help);
+
+// When the form has a problem:
+BottlePet.goTo('#email', 'I need an email address here.');</pre></section></main>
+<script>{
+// ?pet= takes a name from the gallery.
+const pet = new URLSearchParams(location.search).get('pet') || 'nisse', s = document.createElement('script'), $ = q => document.querySelector(q);
+s.src = 'next/v1.js'; s.dataset.pet = !/^[a-z0-9-]{1,40}$/.test(pet) ? 'nisse' : ['genie', 'nisse', 'orbit', 'ember'].includes(pet) ? pet : `/characters/${pet}.bottlepet`; s.dataset.standOn = 'section, table, input, select, button'; s.dataset.help = 'Get help';
+const help = async () => {
+  const want = await BottlePet.ask('Hi! What can I help with?', ['Show me around', 'Which order is late?', 'Nothing, thanks']);
+  if (want === 'Show me around') BottlePet.tour([{ say: 'Welcome to Acorn Supply! This takes about a minute.' }, { on: '#search', say: 'Look up any order here, by number or by customer.' }, { on: '#table', say: 'These are your open orders. The late ones are marked in orange.' }, { on: '#more', say: 'Even small buttons work. This one hides a few extras.' }, { on: '#customer', say: 'To start a new order, tell me who it’s for.' }, { on: '#save', say: 'Then save it here, and you’re done!' }]);
+  if (want === 'Which order is late?') BottlePet.goTo('#late', 'This one! Birch Library is still waiting for order 1041.');
+};
+s.onload = () => BottlePet.on('click', help); document.body.append(s); $('#help').onclick = () => window.BottlePet && help();
+$('form').onsubmit = e => {
+  e.preventDefault(); const c = $('#customer'), m = $('#email'), bad = !c.value.trim() ? c : !/.@./.test(m.value) ? m : null; for (const i of [c, m]) i.toggleAttribute('aria-invalid', false); if (!bad) { window.BottlePet?.clear(); window.BottlePet?.win(); return e.target.reset(); }
+  bad.setAttribute('aria-invalid', true); window.BottlePet?.goTo(bad, bad === c ? 'Who is this order for? I need a customer name.' : c.value.trim() + ' needs an email address, so we can send the receipt.');
+};
+}</script></body></html>
