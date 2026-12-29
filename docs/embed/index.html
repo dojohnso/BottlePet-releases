@@ -63,6 +63,15 @@ main.em{max-width:1120px;margin:auto;padding:clamp(28px,5vw,56px) max(20px,4vw) 
 <p>If it won't stand on something:</p>
 <ul><li>It needs to be at least 70 pixels wide.</li><li>It needs about 75 pixels of space above it on the screen, so there's room for the pet.</li><li>Only the first 40 things on the screen count, starting from the end of the page. Use <code>table</code>, not every <code>td</code>.</li><li>Things inside another frame or a shadow root can't be reached.</li></ul>
 <p>Anything your page adds or moves later is noticed within a second.</p>
+<h3 id="stay">Stay in one spot</h3>
+<p>For a calmer page, or a helper that's always in the same place, give it a spot with <code>data-stay</code>. It sits, looks around and naps there, but doesn't wander.</p>
+<div class="code eg"><pre>&lt;script src="https://bottlepet.app/embed/v1.js" data-pet="nisse"
+  data-stay="#help-button" defer&gt;&lt;/script&gt;</pre><button type="button" class="cp">Copy</button></div>
+<p>Leave it empty (<code>data-stay</code>) and it stays wherever it first lands. From your own code:</p>
+<div class="code eg"><pre>BottlePet.stay('#help-button');  // go there and stay
+BottlePet.stay();                // stay right here
+BottlePet.stay(false);           // wander again</pre><button type="button" class="cp">Copy</button></div>
+<p>It can still walk off to show people something, and goes back to its spot afterwards. If someone picks it up and puts it down somewhere else, it stays there instead. The bottle's menu has <b>Stay here</b> and <b>Wander around</b>, too, and what your visitor picks there is remembered.</p>
 
 <h2 id="help">Help people out</h2>
 <p>Your pet can be a guide: it walks to something, points it out and says what it's for. It's good for a first visit, a help button or a form with a mistake in it. You decide what it says. There's no AI in it, and nothing is sent anywhere.</p>
@@ -144,6 +153,7 @@ window.BottlePet?.say('So close!');</pre><button type="button" class="cp">Copy</
 <div class="scroll"><table><tbody>
 <tr><td><code>data-pet</code></td><td>A name from <a href="../gallery/">the gallery</a>, or the address of a <code>.bottlepet</code> file</td></tr>
 <tr><td><code>data-stand-on</code></td><td>What it can stand on, as a CSS selector</td></tr>
+<tr><td><code>data-stay</code></td><td>Stays in one spot: a CSS selector for where, or nothing for wherever it lands</td></tr>
 <tr><td><code>data-help</code></td><td>Words for a line in the bottle's menu, such as "Get help". Choosing it counts as tapping the pet</td></tr>
 <tr><td><code>data-size</code></td><td>From 0.5 to 1.6. Normally 1, or 0.8 on a small screen</td></tr>
 <tr><td><code>data-energy</code></td><td><code>chill</code>, <code>normal</code> or <code>bouncy</code></td></tr>
@@ -154,6 +164,7 @@ window.BottlePet?.say('So close!');</pre><button type="button" class="cp">Copy</
 <p>Call these from your own code, once the page has loaded.</p>
 <div class="scroll"><table><tbody>
 <tr><td><code>BottlePet.change('murphy')</code></td><td>Changes the character. Gives back <code>true</code> if it worked</td></tr>
+<tr><td><code>BottlePet.stay(what)</code></td><td>Goes to something and stays. With nothing, it stays where it is, and with <code>false</code> it wanders again</td></tr>
 <tr><td><code>BottlePet.goTo(what, 'Words')</code></td><td>Walks to something and points it out. <code>what</code> is a CSS selector or an element. The words are optional</td></tr>
 <tr><td><code>BottlePet.ask('Words', ['Yes', 'No'])</code></td><td>Asks, and gives back the button they pressed, or <code>null</code></td></tr>
 <tr><td><code>BottlePet.tour([{ on, say }, …])</code></td><td>Goes from one thing to the next</td></tr>
@@ -171,7 +182,7 @@ window.BottlePet?.say('So close!');</pre><button type="button" class="cp">Copy</
 <ul><li>It never gets in the way of your buttons and links. If it's in front of one, the click goes to your page and the pet moves over.</li>
 <li>Anyone can send it home with the bottle, and it stays there on their next visit. It only comes back out if they ask, or if your code calls it.</li>
 <li>It stays in the bottle for people who've asked their device for less motion.</li>
-<li>It runs in a sealed frame that can't read your page, use the network or set cookies. All your site keeps is whether the pet was sent home.</li></ul>
+<li>It runs in a sealed frame that can't read your page, use the network or set cookies. All your site keeps is whether the pet was sent home or asked to stay.</li></ul>
 </main>
 <footer class="site"><div class="wrap">
   <span>© 2026 Doug Johnson</span>

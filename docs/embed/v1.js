@@ -9,9 +9,11 @@
 // data-corner    right or left, for the bottle
 // data-start     in, to wait in the bottle until someone lets it out
 //
+// data-stay      to stay in one spot instead of wandering: a CSS selector for where, or nothing for wherever it lands
 // data-help      words for a line in the bottle's menu, such as "Get help". Choosing it counts as a click on the pet
 //
 // From your own code: BottlePet.win(), .lose(), .say('Hi!'), .out(), .home() and .remove().
+//   BottlePet.stay('#help')                                   goes there and stays. With nothing, it stays where it is. false lets it wander again
 //   await BottlePet.change('murphy')                          another character, by name or address. Gives back whether it worked
 // To help people out:
 //   await BottlePet.goTo('#save', 'Click here to save.')      walks over, and points it out
@@ -28,8 +30,8 @@
   if (window.BottlePet || !me) return;
   const o = me.dataset, base = new URL('.', me.src), BUILT_IN = ['genie', 'nisse', 'orbit', 'ember'], small = innerWidth < 640;
   const size = Math.min(1.6, Math.max(.5, parseFloat(o.size) || (small ? .8 : 1))), energy = { chill: 0, normal: 1, bouncy: 2 }[o.energy] ?? 1, left = o.corner === 'left';
-  const store = { get: () => { try { return localStorage.getItem('bottle-pet'); } catch { return null; } }, set: v => { try { localStorage.setItem('bottle-pet', v); } catch {} } };
-  let frame, root, host, bottle, menu, handle, stage, paint, bubble, ready = false, home = true, name = 'the pet', pos = null, held = null, wanted = false, gone = false, loads = 0, timer = 0, aim = null;   // aim: what it was asked to point out
+  const store = { get: (k = 'bottle-pet') => { try { return localStorage.getItem(k); } catch { return null; } }, set: (v, k = 'bottle-pet') => { try { localStorage.setItem(k, v); } catch {} } };
+  let frame, root, host, bottle, menu, handle, stage, paint, bubble, ready = false, home = true, name = 'the pet', pos = null, held = null, wanted = false, gone = false, loads = 0, timer = 0, aim = null, staying = false, post = null, postAt = '';   // aim: what it was asked to point out. post: what it was asked to stay on
 
   const send = (type, value) => frame?.contentWindow?.postMessage({ bottlePet: 1, type, value }, '*');
   const warn = text => console.warn('Bottle Pet: ' + text);
@@ -43,8 +45,9 @@
     const w = document.documentElement.clientWidth || innerWidth, h = innerHeight, b = bottle.getBoundingClientRect(), windows = [];
     let spots = []; if (o.standOn) try { spots = document.querySelectorAll(o.standOn); } catch { o.standOn = ''; warn('data-stand-on isn’t a valid CSS selector.'); }
     // What's inside something else comes first, since the pet takes the first ones to be in front.
-    for (const el of [...(aim ? [aim] : []), ...[...spots].reverse().filter(el => el !== aim)]) {
-      const r = el.getBoundingClientRect(), wide = el === aim ? Math.max(0, 90 - r.width) / 2 : 0; if (wide) { if (stands(r)) windows.push({ id: number(el), x: Math.round(r.left - wide), y: Math.round(r.top), w: 90, h: Math.round(r.height) }); continue; }   // it can balance on something small if you ask it to
+    if (postAt && !post?.isConnected) { const again = document.querySelector(postAt); if (again !== post) { post = again; if (again) setTimeout(sendStay, 0); } }   // the page drew it anew
+    const asked = [...new Set([aim, post])].filter(Boolean); for (const el of [...asked, ...[...spots].reverse().filter(el => !asked.includes(el))]) {
+      const r = el.getBoundingClientRect(), wide = asked.includes(el) ? Math.max(0, 90 - r.width) / 2 : 0; if (wide) { if (stands(r)) windows.push({ id: number(el), x: Math.round(r.left - wide), y: Math.round(r.top), w: 90, h: Math.round(r.height) }); continue; }   // it can balance on something small if you ask it to
       if (r.width < 70 || r.bottom < 0 || r.top > h || r.top < 60 * size || !el.getClientRects().length) continue;
       windows.push({ id: number(el), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }); if (windows.length === 40) break;
     }
@@ -92,12 +95,13 @@
     held = e.pointerId; mouse = null; from = at = { x: e.clientX, y: e.clientY }; handle.classList.add('held'); send('down', at); try { handle.setPointerCapture(held); } catch {}
   };
   const drag = e => { if (held == null || e.pointerId !== held) return; if (e.pointerType === 'mouse' && !(e.buttons & 1)) return drop(); at = { x: e.clientX, y: e.clientY }; send('mouse', { ...at, btn: true }); };
-  const letGo = e => { if (held == null || e.pointerId !== held) return; const tap = e.type === 'pointerup' && from && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 7; if (e.type === 'pointerup') at = { x: e.clientX, y: e.clientY }; drop(); if (tap) tellPage('click'); };
+  const letGo = e => { if (held == null || e.pointerId !== held) return; const tap = e.type === 'pointerup' && from && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 7; if (e.type === 'pointerup') at = { x: e.clientX, y: e.clientY }; drop(); if (tap) tellPage('click'); else { post = null; postAt = ''; } };   // put down somewhere else, that's where it stays
 
   /* ---------- the bottle ---------- */
   const label = () => {
     bottle.setAttribute('aria-label', `Bottle Pet: ${name}`); bottle.classList.toggle('out', !home);
     menu.querySelector('button').textContent = home ? `Let ${name} out` : `Send ${name} home`;
+    const still = menu.querySelector('.still'); still.hidden = home; still.textContent = staying ? 'Wander around' : 'Stay here';
     const help = menu.querySelector('.help'); help.hidden = !o.help && !ears.click?.size; help.textContent = o.help || `Ask ${name}`;
   };
   const open = yes => { menu.hidden = !yes; bottle.setAttribute('aria-expanded', yes); };
@@ -122,13 +126,14 @@
 .card.byhand button:focus{outline:none}.card .shut{position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:50%;background:none;color:#7a5a62;font-size:20px;line-height:1}.card .shut:hover{background:#f6ece0}@media print{:host{display:none}}`;
     try { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); root.adoptedStyleSheets = [sheet]; } catch { const s = document.createElement('style'); s.textContent = css; root.append(s); }
     const box = document.createElement('div');
-    box.innerHTML = `<div class="stage" aria-hidden="true"><canvas width="1" height="1"></canvas><div class="say"></div></div><div class="handle"></div><div class="ring" hidden></div><div class="card" role="dialog" aria-live="polite" hidden><p></p><button class="shut" type="button" aria-label="Close">×</button><div class="row"></div></div><div class="menu" hidden><button type="button"></button><button class="help" type="button" hidden></button><a href="https://bottlepet.app/" target="_blank" rel="noopener">What’s Bottle Pet?</a></div><button class="bottle" type="button" aria-expanded="false"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="fill" d="M15 17C9 19 7 23 7 27C7 33 13 35 20 35S33 33 33 27C33 23 31 19 25 17Z" fill="#19a79a"/><path d="M16 6V13C16 17 7 18 7 27C7 33 13 35 20 35S33 33 33 27C33 18 24 17 24 13V6" fill="none" stroke="#43202c" stroke-width="2.6"/><path d="M13 6H27" stroke="#43202c" stroke-width="3.4" stroke-linecap="round"/></svg></button>`;
+    box.innerHTML = `<div class="stage" aria-hidden="true"><canvas width="1" height="1"></canvas><div class="say"></div></div><div class="handle"></div><div class="ring" hidden></div><div class="card" role="dialog" aria-live="polite" hidden><p></p><button class="shut" type="button" aria-label="Close">×</button><div class="row"></div></div><div class="menu" hidden><button type="button"></button><button class="still" type="button" hidden></button><button class="help" type="button" hidden></button><a href="https://bottlepet.app/" target="_blank" rel="noopener">What’s Bottle Pet?</a></div><button class="bottle" type="button" aria-expanded="false"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="fill" d="M15 17C9 19 7 23 7 27C7 33 13 35 20 35S33 33 33 27C33 23 31 19 25 17Z" fill="#19a79a"/><path d="M16 6V13C16 17 7 18 7 27C7 33 13 35 20 35S33 33 33 27C33 18 24 17 24 13V6" fill="none" stroke="#43202c" stroke-width="2.6"/><path d="M13 6H27" stroke="#43202c" stroke-width="3.4" stroke-linecap="round"/></svg></button>`;
     frame = document.createElement('iframe'); frame.setAttribute('sandbox', 'allow-scripts'); frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1; frame.title = 'Bottle Pet'; frame.src = new URL('v1/stage.html', base).href;
     frame.addEventListener('load', () => { if (++loads > 1) { warn('the pet tried to open another page, so it was removed.'); remove(); } });   // nothing in there should ever navigate
     root.append(frame, ...box.childNodes); [ring, card] = ['.ring', '.card'].map(s => root.querySelector(s)); [handle, menu, bottle, stage, paint, bubble] = ['.handle', '.menu', '.bottle', '.stage', 'canvas', '.say'].map(s => root.querySelector(s)); pen = paint.getContext('bitmaprenderer');
 
     bottle.addEventListener('click', () => open(menu.hidden));
     menu.querySelector('button').addEventListener('click', () => { open(false); if (home) { store.set('out'); out(); } else { store.set('in'); goHome(); } });
+    menu.querySelector('.still').addEventListener('click', () => { open(false); stay(!staying); store.set(staying ? 'stay' : 'roam', 'bottle-pet-stay'); });
     menu.querySelector('.help').addEventListener('click', () => { open(false); tellPage('click'); });
     // The outline on a button is for people using the keyboard.
     addEventListener('pointerdown', () => card.classList.add('byhand'), { passive: true, capture: true }); addEventListener('keydown', () => card.classList.remove('byhand'), true);
@@ -213,6 +218,14 @@
   };
   const on = (type, f) => { (ears[type] ??= new Set()).add(f); if (type === 'ready' && ready) setTimeout(() => f({ type, name }), 0); if (menu) label(); return () => { ears[type].delete(f); if (menu) label(); }; };
 
+  /* ---------- staying put ---------- */
+  const sendStay = () => { if (!ready) return; lastWorld = ''; world(); send('settle', post ? number(post) : staying); };
+  // Its spot is kept while it's off showing people things, or home in the bottle, and it goes back there afterwards.
+  const stay = target => {
+    const el = target == null || typeof target === 'boolean' ? null : find(target); if (target != null && typeof target !== 'boolean' && !el) { warn(`there’s nothing on the page for “${target}”, so it didn’t stay there.`); return false; }
+    staying = target !== false; post = el; postAt = el && typeof target === 'string' ? target : ''; sendStay(); if (menu) label(); return true;
+  };
+
   /* ---------- drawing ---------- */
   // Nothing here can be touched, and no frame lies over the page: browsers let those swallow scrolling, even when they're invisible.
   let pen;
@@ -262,7 +275,7 @@
     else if (type === 'there') { if (value?.n === waitingFor) { arrival?.(!!value.there); arrival = null; } }
     else if (type === 'home') { home = true; pos = null; held = null; handle.classList.remove('held'); handle.style.display = 'none'; clear(); label(); if (wanted) wanted = false; clear_(); tellPage('home'); }
     else if (type === 'ready' && !ready) {
-      ready = true; look(value); tellPage('ready');
+      ready = true; look(value); if (staying) sendStay(); else { const said = store.get('bottle-pet-stay'); if (said === 'stay') stay(); else if (said !== 'roam' && o.stay != null) stay(o.stay.trim() || true); } tellPage('ready');
       const before = store.get(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
       if (wanted || before === 'out' || (before !== 'in' && o.start !== 'in' && !calm)) setTimeout(out, 900);
     }
@@ -273,6 +286,6 @@
   let reading = 0;
   const say = text => { text = String(text); if (home) return; if (text.length <= 60) return pos ? send('say', text) : comeOut().then(yes => { if (yes && !home) send('say', text); });   // still pouring out of the bottle, so it waits until it's landed
     clear_(); write(text); send('stay', true); const mine = trip; clearTimeout(reading); reading = setTimeout(() => { if (mine === trip) clear_(); }, 3000 + text.length * 70); };
-  window.BottlePet = { change, goTo, ask, tour, on, clear: () => clear_(), out, home: goHome, say, win: () => { if (!home) send('news', true); }, lose: () => { if (!home) send('news', false); }, remove };
+  window.BottlePet = { change, stay, goTo, ask, tour, on, clear: () => clear_(), out, home: goHome, say, win: () => { if (!home) send('news', true); }, lose: () => { if (!home) send('news', false); }, remove };
   if (document.body && document.readyState !== 'loading') build(); else addEventListener('DOMContentLoaded', build, { once: true });
 })();

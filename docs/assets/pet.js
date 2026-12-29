@@ -394,7 +394,7 @@ const World = { screens: [{ id: 0, x: 0, y: 0, w: innerWidth, h: innerHeight, me
 const M = { x: 0, y: 0, t: 0, btn: false };
 const P = { mode: 'home', x: 300, y: 300, vx: 0, vy: 0, dir: 1, on: null, last: null, act: 'idle', t: 0, e: 0, rot: 0, vr: 0,
   lean: 0, sq: 0, vs: 0, walk: 0, goal: 0, blink: 2, fx: null, fxT: 0, puff: 0, love: 0, to: null, landed: null, next: null, meal: null, shower: null, hard: false,
-  free: false, dest: null, leap: null };   // free: on its way to a chosen spot, so walls don't apply. leap: hop there after this walk
+  free: false, dest: null, leap: null, stay: null };   // free: on its way to a chosen spot, so walls don't apply. leap: hop there after this walk
 let parts = [], low = false, near = false, grab = null, wants = false, sayT = 0;
 
 /* ---------- screens ---------- */
@@ -530,9 +530,22 @@ const travel = () => {
   P.leap = { s: 'floor:' + w.s.id, x: w.to }; P.goal = w.from; act('walk', 60);
   return true;
 };
+// Asked to stay: it keeps to one spot, kept as how far along (dx) something (s) it is, so it rides along when that moves. With no s yet,
+// it's wherever it is now. If something moves it, it comes back, and if what it was on is gone, it waits where it ended up.
+const stayPut = () => {
+  const q = P.stay, r = R(); if (q.s == null) { q.s = P.on; q.dx = P.x - rect(P.on).left; }
+  const b = rect(q.s); if (b) {
+    const sc = on(clamp(P.x, b.left, b.right), b.top - 1), x = clamp(b.left + (q.dx ?? Math.min((b.right - b.left) / 2, 130)), Math.max(b.left + 6, sc.x + 24), Math.min(b.right - 6, sc.x + sc.w - 24));
+    if ((P.on !== q.s || Math.abs(P.x - x) > 12) && solid(q.s, x)) { if (P.on !== q.s) return hop(q.s, x); P.goal = x; P.hurry = true; return act('walk', 12); }
+  }
+  if (r < .5) return act('sit', 5 + R() * 7);
+  if (r < .75) return act('look', 2 + R() * 3);
+  act(r < .88 ? 'idle' : 'sleep', r < .88 ? 4 : 9);
+};
 const decide = () => {
   const r = R(), sc = here(); P.leap = null; P.hurry = false;
   if (P.busy) return act('look', .4);   // the playroom has something planned, and gives the next step
+  if (P.stay && !World.dark) return stayPut();
   // Furniture in the playroom can suggest something, such as sleeping on the bed. dark: the lights are out.
   const likes = World.windows.find(w => w.id === P.on)?.likes;
   if (World.dark) return act('sleep', 12);
@@ -639,7 +652,7 @@ window.Pet = {
   mouse(x, y, btn) {
     const d = Math.hypot(x - M.x, y - M.y); M.x = x; M.y = y; M.btn = btn; M.t = now();
     if (grab) {
-      if (!grab.moved && Math.hypot(x - grab.x, y - grab.y) > 6) { grab.moved = true; P.mode = 'held'; P.on = null; P.fx = P.next = P.shower = null; hush(); }
+      if (!grab.moved && Math.hypot(x - grab.x, y - grab.y) > 6) { grab.moved = true; if (P.stay) P.stay = {}; P.mode = 'held'; P.on = null; P.fx = P.next = P.shower = null; hush(); }
       grab.h.push([now(), x, y]); if (grab.h.length > 6) grab.h.shift();
       if (!btn) Pet.up(x, y);
     } else stroke(d);
@@ -676,6 +689,11 @@ window.Pet = {
     if (s === P.on) { P.goal = x; P.hurry = true; act('walk', 12); } else hop(s, x);
     return true;
   },
+  // true to stay right here, a window's id to go to that and stay, or false to wander again.
+  stay(v) {
+    P.stay = v === false || v == null ? null : v === true ? {} : { s: v }; nudge(); if (P.mode !== 'ground' || P.busy || P.act === 'eat' || P.act === 'hold') return;
+    P.next = P.leap = null; if (P.stay) stayPut(); else act('look', .8);
+  },
   // The playroom's planner: takes over from wandering, one step at a time.
   busy(yes) { P.busy = yes; if (!yes) P.carry = false; },
   carry(toy) { P.carry = toy || null; nudge(); },
@@ -694,7 +712,7 @@ window.Pet = {
   add(id, raw) { window.Characters[id] = window.Custom.tidy(raw); },
   remove(id) { delete window.Characters[id]; },
   list() { tell('characters', Object.entries(window.Characters).map(([id, ch]) => ({ id, name: ch.name, picture: portrait(ch) }))); },
-  state: () => ({ who: whoId, mode: P.mode, act: P.act, x: P.x, y: P.y, on: P.on, fx: P.fx, wants, near, screen: wanted().id, shown, size: S.size, goal: P.goal }),
+  state: () => ({ who: whoId, mode: P.mode, act: P.act, x: P.x, y: P.y, on: P.on, fx: P.fx, wants, near, screen: wanted().id, shown, size: S.size, goal: P.goal, stay: !!P.stay }),
 };
 
 /* ---------- physics and timers ---------- */
