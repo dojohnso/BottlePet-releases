@@ -120,6 +120,24 @@ window.BottlePet?.say('So close!');</pre><button type="button" class="cp">Copy</
 <p>Make one in <a href="../playroom/">the playroom</a> and share it from there, or use <a href="../">Bottle Pet for Mac</a> and choose <b>Character &gt; Export</b>. Upload the file to your site, then give its address in place of a name:</p>
 <div class="code eg"><pre>&lt;script src="https://bottlepet.app/embed/v1.js" data-pet="/my-pet.bottlepet" defer&gt;&lt;/script&gt;</pre><button type="button" class="cp">Copy</button></div>
 <p>If the file is on a different site from the page, that site has to allow it (CORS).</p>
+<h3 id="change">Change it on the spot</h3>
+<p>One puff of smoke, and it's somebody else. Use a name from <a href="../gallery/">the gallery</a> or the address of a file. If it can't be loaded, the pet that's there stays.</p>
+<div class="code eg"><pre>BottlePet.change('murphy');</pre><button type="button" class="cp">Copy</button></div>
+<p>To let your visitors pick, and remember what they picked:</p>
+<div class="code eg"><pre>&lt;select id="pets" aria-label="Choose a pet"&gt;
+  &lt;option value="nisse"&gt;Nisse&lt;/option&gt;
+  &lt;option value="murphy"&gt;Murphy&lt;/option&gt;
+  &lt;option value="herman"&gt;Herman&lt;/option&gt;
+&lt;/select&gt;
+&lt;script&gt;
+  const pets = document.querySelector('#pets');
+  pets.value = localStorage.getItem('pet') || 'nisse';
+  pets.onchange = () =&gt; {
+    localStorage.setItem('pet', pets.value);
+    BottlePet.change(pets.value);
+  };
+  document.addEventListener('bottlepet:ready', () =&gt; BottlePet.change(pets.value));
+&lt;/script&gt;</pre><button type="button" class="cp">Copy</button></div>
 
 <h2 id="settings">All settings</h2>
 <p>These go in the script tag. All of them are optional.</p>
@@ -135,6 +153,7 @@ window.BottlePet?.say('So close!');</pre><button type="button" class="cp">Copy</
 <h2 id="commands">All commands</h2>
 <p>Call these from your own code, once the page has loaded.</p>
 <div class="scroll"><table><tbody>
+<tr><td><code>BottlePet.change('murphy')</code></td><td>Changes the character. Gives back <code>true</code> if it worked</td></tr>
 <tr><td><code>BottlePet.goTo(what, 'Words')</code></td><td>Walks to something and points it out. <code>what</code> is a CSS selector or an element. The words are optional</td></tr>
 <tr><td><code>BottlePet.ask('Words', ['Yes', 'No'])</code></td><td>Asks, and gives back the button they pressed, or <code>null</code></td></tr>
 <tr><td><code>BottlePet.tour([{ on, say }, …])</code></td><td>Goes from one thing to the next</td></tr>

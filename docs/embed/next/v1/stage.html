@@ -987,6 +987,10 @@ if (window.origin === 'null' && parent !== window) {
     if (Math.abs(s.x - x) < 14 && (w ? s.on === w.id : s.y >= y - 30)) return finish(true);
     if (t > goal.again) { goal.again = t + 700; Pet.come(x, w ? y + 28 : y); }   // come() takes anything up to 30 above, such as the edge of the box it's in
   }, 60);
+  const read = code => {
+    const made = Custom.tidy((0, eval)(`(function(Kit,window,document,webkit,globalThis,self,top,parent,location,fetch,XMLHttpRequest,WebSocket,localStorage){'use strict';return (\n${code}\n);})(Kit)`)), problems = Custom.check(made);
+    if (problems.length) throw new Error(problems[0]); return made;
+  };
   const does = {
     go: v => { const t = performance.now(); if (goal) finish(false); goal = { ...v, end: t + 9000, again: 0 }; Pet.busy(true); },
     stay: v => { if (!v && goal) finish(false); Pet.busy(!!v); },
@@ -995,11 +999,14 @@ if (window.origin === 'null' && parent !== window) {
     out: () => { if (isHome) { isHome = false; last = ''; Pet.comeOut('hello'); } }, home: () => Pet.goHome(), say: v => Pet.say(String(v).slice(0, 60)), news: v => Pet.news(!!v),
     // Someone tapped something it's standing in front of.
     scoot: v => { const s = Pet.state(); if (s.mode === 'ground' && s.act !== 'eat') Pet.come(s.x < v.w / 2 ? Math.min(v.w - 40, s.x + 190) : Math.max(40, s.x - 190), s.y); },
+    // Another character takes over. If its code doesn't work, the one that's here stays.
+    swap: v => {
+      try { let id = v.pick; if (v.code != null) { window.Characters[id = 'guest' + v.n] = read(v.code); } if (!Object.hasOwn(window.Characters, id)) throw new Error('there’s nobody by that name'); Pet.setup({ character: id }); const { name, smoke } = window.Characters[id]; tell('swapped', { n: v.n, name, smoke }); }
+      catch (error) { tell('swapped', { n: v.n, problem: String(error.message || error).slice(0, 200) }); }
+    },
     character: v => {
       try {
-        const made = Custom.tidy((0, eval)(`(function(Kit,window,document,webkit,globalThis,self,top,parent,location,fetch,XMLHttpRequest,WebSocket,localStorage){'use strict';return (\n${v}\n);})(Kit)`)), problems = Custom.check(made);
-        if (problems.length) throw new Error(problems[0]);
-        window.Characters.guest = made; Pet.setup({ character: 'guest' }); tell('ready', { name: made.name, smoke: made.smoke });
+        const made = read(v); window.Characters.guest = made; Pet.setup({ character: 'guest' }); tell('ready', { name: made.name, smoke: made.smoke });
       } catch (error) { tell('broken', String(error.message || error).slice(0, 200)); }
     },
     pick: v => { const id = window.Characters[v] ? v : 'genie'; Pet.setup({ character: id }); tell('ready', { name: window.Characters[id].name, smoke: window.Characters[id].smoke }); },

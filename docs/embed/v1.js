@@ -12,6 +12,7 @@
 // data-help      words for a line in the bottle's menu, such as "Get help". Choosing it counts as a click on the pet
 //
 // From your own code: BottlePet.win(), .lose(), .say('Hi!'), .out(), .home() and .remove().
+//   await BottlePet.change('murphy')                          another character, by name or address. Gives back whether it worked
 // To help people out:
 //   await BottlePet.goTo('#save', 'Click here to save.')      walks over, and points it out
 //   await BottlePet.ask('Need a hand?', ['Yes', 'No'])        gives back what they chose, or null
@@ -229,14 +230,25 @@
   };
 
   /* ---------- what the pet says back ---------- */
+  // The code of a character: a name from the gallery, or the address of a file.
+  const codeOf = async pet => {
+    const id = pet.toLowerCase(), answer = await fetch(/^[a-z0-9-]+$/.test(id) ? new URL(`../characters/${id}.bottlepet`, base) : new URL(pet, document.baseURI), { credentials: 'omit' }), code = answer.ok ? await answer.text() : '';
+    if (!code || code.length > 200000) throw new Error(answer.ok ? 'the file is empty or too big' : `the file answered ${answer.status}`); return code;
+  };
+  let current = (o.pet || 'genie').trim(), swaps = 0, swapped = null;
   const load = async () => {
-    const pet = (o.pet || 'genie').trim(), id = pet.toLowerCase();
-    send('setup', { size, energy }); if (BUILT_IN.includes(id)) return send('pick', id);
+    send('setup', { size, energy }); if (BUILT_IN.includes(current.toLowerCase())) return send('pick', current.toLowerCase());
+    try { send('character', await codeOf(current)); } catch (error) { warn(`“${current}” couldn’t be loaded (${error.message}), so the Genie came instead.`); current = 'genie'; send('pick', 'genie'); }
+  };
+  const look = v => { name = String(v?.name || 'the pet').slice(0, 20); if (/^#[0-9a-f]{6}$/i.test(v?.smoke)) bottle.querySelector('.fill').setAttribute('fill', v.smoke); label(); };
+  // Swaps the pet for another, wherever it is. If that doesn't work out, nothing changes. When asked more than once, the last one counts.
+  const change = async pet => {
+    pet = String(pet ?? '').trim(); const n = ++swaps; swapped?.({ late: true }); swapped = null; for (let i = 0; !ready && i < 100 && !gone; i++) await sleep(100); if (!pet || !ready || gone || n !== swaps) return false; if (pet.toLowerCase() === current.toLowerCase()) return true;
     try {
-      const answer = await fetch(/^[a-z0-9-]+$/.test(id) ? new URL(`../characters/${id}.bottlepet`, base) : new URL(pet, document.baseURI), { credentials: 'omit' }), code = answer.ok ? await answer.text() : '';
-      if (!code || code.length > 200000) throw new Error(answer.ok ? 'the file is empty or too big' : `the file answered ${answer.status}`);
-      send('character', code);
-    } catch (error) { warn(`“${pet}” couldn’t be loaded (${error.message}), so the Genie came instead.`); send('pick', 'genie'); }
+      const own = BUILT_IN.includes(pet.toLowerCase()), code = own ? null : await codeOf(pet); if (n !== swaps || gone) return false;
+      const got = await new Promise(done => { swapped = done; setTimeout(done, 5000, { problem: 'it took too long' }); send('swap', own ? { n, pick: pet.toLowerCase() } : { n, code }); }); if (got.late) return false; if (got.problem) throw new Error(got.problem);
+      current = pet; look(got); return true;
+    } catch (error) { warn(`“${pet}” couldn’t be loaded (${error.message}), so ${name} stayed.`); return false; }
   };
   const hear = e => {
     if (gone || e.source !== frame.contentWindow || e.data?.bottlePet !== 1) return; const { type, value } = e.data;
@@ -244,12 +256,13 @@
     else if (type === 'picture') show(value);
     else if (type === 'float') float(value);
     else if (type === 'loaded') load();
-    else if (type === 'broken') { warn(`this character doesn’t work: ${value}`); send('pick', 'genie'); }
+    else if (type === 'broken') { warn(`this character doesn’t work: ${value}`); current = 'genie'; send('pick', 'genie'); }
     else if (type === 'state') { const { x, y, mode } = value || {}; if (Number.isFinite(x) && Number.isFinite(y)) { pos = { x, y, mode }; shade(); arrange(); } }
+    else if (type === 'swapped') { if (value?.n === swaps) { swapped?.(value); swapped = null; } }
     else if (type === 'there') { if (value?.n === waitingFor) { arrival?.(!!value.there); arrival = null; } }
     else if (type === 'home') { home = true; pos = null; held = null; handle.classList.remove('held'); handle.style.display = 'none'; clear(); label(); if (wanted) wanted = false; clear_(); tellPage('home'); }
     else if (type === 'ready' && !ready) {
-      ready = true; name = String(value?.name || 'the pet').slice(0, 20); if (/^#[0-9a-f]{6}$/i.test(value?.smoke)) bottle.querySelector('.fill').setAttribute('fill', value.smoke); label(); tellPage('ready');
+      ready = true; look(value); tellPage('ready');
       const before = store.get(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
       if (wanted || before === 'out' || (before !== 'in' && o.start !== 'in' && !calm)) setTimeout(out, 900);
     }
@@ -260,6 +273,6 @@
   let reading = 0;
   const say = text => { text = String(text); if (home) return; if (text.length <= 60) return pos ? send('say', text) : comeOut().then(yes => { if (yes && !home) send('say', text); });   // still pouring out of the bottle, so it waits until it's landed
     clear_(); write(text); send('stay', true); const mine = trip; clearTimeout(reading); reading = setTimeout(() => { if (mine === trip) clear_(); }, 3000 + text.length * 70); };
-  window.BottlePet = { goTo, ask, tour, on, clear: () => clear_(), out, home: goHome, say, win: () => { if (!home) send('news', true); }, lose: () => { if (!home) send('news', false); }, remove };
+  window.BottlePet = { change, goTo, ask, tour, on, clear: () => clear_(), out, home: goHome, say, win: () => { if (!home) send('news', true); }, lose: () => { if (!home) send('news', false); }, remove };
   if (document.body && document.readyState !== 'loading') build(); else addEventListener('DOMContentLoaded', build, { once: true });
 })();
