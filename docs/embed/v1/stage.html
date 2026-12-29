@@ -976,9 +976,22 @@ if (window.origin === 'null' && parent !== window) {
     if (isHome) return; const s = Pet.state(), now = [Math.round(s.x), Math.round(s.y), s.mode, s.size].join(); if (now === last) return; last = now;
     tell('state', { x: s.x, y: s.y, mode: s.mode, size: s.size });
   }, 40);
+  // On its way to something the page asked for. It keeps trying for a while, since that can take a walk, a hop and another hop.
+  let goal = null, seen = { windows: [], screens: [] };
+  const finish = there => { const g = goal; goal = null; if (there && Pet.state().mode === 'ground') Pet.notice(g.look ?? g.x, '!'); tell('there', { n: g.n, there }); };
+  setInterval(() => {
+    if (!goal) return; if (isHome) return finish(false);
+    const s = Pet.state(), t = performance.now(), w = seen.windows.find(w => w.id === goal.id), wide = seen.screens[0]?.w || 0, x = Math.max(34, Math.min(wide - 34, w ? w.x + Math.min(w.w / 2, 130) : goal.x)), y = w ? w.y : goal.y; goal.x = x;
+    if (t > goal.end) return finish(false);
+    if (s.mode !== 'ground' || s.act === 'walk') return;
+    if (Math.abs(s.x - x) < 14 && (w ? s.on === w.id : s.y >= y - 30)) return finish(true);
+    if (t > goal.again) { goal.again = t + 700; Pet.come(x, w ? y + 28 : y); }   // come() takes anything up to 30 above, such as the edge of the box it's in
+  }, 60);
   const does = {
+    go: v => { const t = performance.now(); if (goal) finish(false); goal = { ...v, end: t + 9000, again: 0 }; Pet.busy(true); },
+    stay: v => { if (!v && goal) finish(false); Pet.busy(!!v); },
     tick: () => { PetTick(); if (!isHome) show(); },
-    world: v => Pet.world(v), setup: v => Pet.setup(v), mouse: v => Pet.mouse(v.x, v.y, v.btn), down: v => { Pet.mouse(v.x, v.y, true); Pet.down(v.x, v.y); }, up: v => { Pet.up(v.x, v.y); Pet.mouse(-999, -999, false); },
+    world: v => { seen = v; Pet.world(v); }, setup: v => Pet.setup(v), mouse: v => Pet.mouse(v.x, v.y, v.btn), down: v => { Pet.mouse(v.x, v.y, true); Pet.down(v.x, v.y); }, up: v => { Pet.up(v.x, v.y); Pet.mouse(-999, -999, false); },
     out: () => { if (isHome) { isHome = false; last = ''; Pet.comeOut('hello'); } }, home: () => Pet.goHome(), say: v => Pet.say(String(v).slice(0, 60)), news: v => Pet.news(!!v),
     // Someone tapped something it's standing in front of.
     scoot: v => { const s = Pet.state(); if (s.mode === 'ground' && s.act !== 'eat') Pet.come(s.x < v.w / 2 ? Math.min(v.w - 40, s.x + 190) : Math.max(40, s.x - 190), s.y); },

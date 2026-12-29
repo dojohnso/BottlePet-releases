@@ -9,7 +9,16 @@
 // data-corner    right or left, for the bottle
 // data-start     in, to wait in the bottle until someone lets it out
 //
+// data-help      words for a line in the bottle's menu, such as "Get help". Choosing it counts as a click on the pet
+//
 // From your own code: BottlePet.win(), .lose(), .say('Hi!'), .out(), .home() and .remove().
+// To help people out:
+//   await BottlePet.goTo('#save', 'Click here to save.')      walks over, and points it out
+//   await BottlePet.ask('Need a hand?', ['Yes', 'No'])        gives back what they chose, or null
+//   await BottlePet.tour([{ on: '#name', say: '…' }, …])      one thing after another, with Next and Back
+//   BottlePet.on('click', () => …)                            also 'ready', 'out' and 'home'. Gives back a way to stop listening
+//   BottlePet.clear()                                         puts away what it's saying
+// The document also gets a 'bottlepet:ready' event, for code that runs before this script has loaded.
 //
 // The pet runs in a tiny sandboxed frame behind the bottle. It can't see your page, use the network or set cookies. This script tells
 // it where the things it can stand on are and nothing else about the page, and shows the pictures it sends back.
@@ -19,67 +28,80 @@
   const o = me.dataset, base = new URL('.', me.src), BUILT_IN = ['genie', 'nisse', 'orbit', 'ember'], small = innerWidth < 640;
   const size = Math.min(1.6, Math.max(.5, parseFloat(o.size) || (small ? .8 : 1))), energy = { chill: 0, normal: 1, bouncy: 2 }[o.energy] ?? 1, left = o.corner === 'left';
   const store = { get: () => { try { return localStorage.getItem('bottle-pet'); } catch { return null; } }, set: v => { try { localStorage.setItem('bottle-pet', v); } catch {} } };
-  let frame, root, host, bottle, menu, handle, stage, paint, bubble, ready = false, home = true, name = 'the pet', pos = null, held = null, wanted = false, gone = false, loads = 0, timer = 0;
+  let frame, root, host, bottle, menu, handle, stage, paint, bubble, ready = false, home = true, name = 'the pet', pos = null, held = null, wanted = false, gone = false, loads = 0, timer = 0, aim = null;   // aim: what it was asked to point out
 
   const send = (type, value) => frame?.contentWindow?.postMessage({ bottlePet: 1, type, value }, '*');
   const warn = text => console.warn('Bottle Pet: ' + text);
 
   /* ---------- the page, as the pet knows it ---------- */
   const numbers = new WeakMap(); let count = 0, queued = false, lastWorld = '';
+  const number = el => { if (!numbers.has(el)) numbers.set(el, ++count); return numbers.get(el); };
+  const stands = r => r.width > 0 && r.top > 76 * size && r.top < innerHeight - 24;   // there's room on top of it
   const world = () => {
     queued = false; if (gone || (home && !wanted)) return;
     const w = document.documentElement.clientWidth || innerWidth, h = innerHeight, b = bottle.getBoundingClientRect(), windows = [];
     let spots = []; if (o.standOn) try { spots = document.querySelectorAll(o.standOn); } catch { o.standOn = ''; warn('data-stand-on isn’t a valid CSS selector.'); }
-    for (const el of spots) {
-      const r = el.getBoundingClientRect(); if (r.width < 70 || r.bottom < 0 || r.top > h || r.top < 60 * size || !el.getClientRects().length) continue;
-      if (!numbers.has(el)) numbers.set(el, ++count);
-      windows.push({ id: numbers.get(el), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }); if (windows.length === 40) break;
+    // What's inside something else comes first, since the pet takes the first ones to be in front.
+    for (const el of [...(aim ? [aim] : []), ...[...spots].reverse().filter(el => el !== aim)]) {
+      const r = el.getBoundingClientRect(), wide = el === aim ? Math.max(0, 90 - r.width) / 2 : 0; if (wide) { if (stands(r)) windows.push({ id: number(el), x: Math.round(r.left - wide), y: Math.round(r.top), w: 90, h: Math.round(r.height) }); continue; }   // it can balance on something small if you ask it to
+      if (r.width < 70 || r.bottom < 0 || r.top > h || r.top < 60 * size || !el.getClientRects().length) continue;
+      windows.push({ id: number(el), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }); if (windows.length === 40) break;
     }
     const value = { screens: [{ id: 0, x: 0, y: 0, w, h, menu: 0, dock: null }], bottle: { screen: 0, x: b.left + b.width / 2, y: b.top + 8 }, windows }, text = JSON.stringify(value);
     if (text !== lastWorld) { lastWorld = text; send('world', value); }
   };
-  const soon = () => { if (!queued) { queued = true; requestAnimationFrame(() => { world(); shade(); }); } };
+  const soon = () => { if (!queued) { queued = true; requestAnimationFrame(() => { world(); shade(); arrange(); }); } };
 
   /* ---------- never in the way ---------- */
   // Only a small handle over the pet can be touched. If there's something underneath that people may want to press, even that lets go.
-  const PRESSABLE = 'a,button,input,select,textarea,label,summary,audio,video,iframe,[role=button],[role=link],[role=tab],[role=dialog],[role=slider],[onclick],[contenteditable],[tabindex]';
-  const pressable = (x, y) => { const el = document.elementsFromPoint(x, y).find(el => el !== host); return !!el && (!!el.closest(PRESSABLE) || getComputedStyle(el).cursor === 'pointer'); };
+  const PRESSABLE = 'a,button,input,select,textarea,summary,audio,video,iframe,[role=button],[role=link],[role=tab],[role=dialog],[role=slider],[onclick],[contenteditable],[tabindex]:not([tabindex="-1"])';
+  // A label is often a wide, mostly empty box, so only its words count.
+  const onWords = (label, x, y) => {
+    if (!label) return false; const all = document.createTreeWalker(label, NodeFilter.SHOW_TEXT), range = document.createRange();
+    while (all.nextNode()) { if (!all.currentNode.data.trim()) continue; range.selectNodeContents(all.currentNode); for (const q of range.getClientRects()) if (x > q.left - 3 && x < q.right + 3 && y > q.top - 3 && y < q.bottom + 3) return true; } return false;
+  };
+  const pressable = (x, y) => { const el = document.elementsFromPoint(x, y).find(el => el !== host); return !!el && (!!el.closest(PRESSABLE) || getComputedStyle(el).cursor === 'pointer' || onWords(el.closest('label'), x, y)); };
   const middle = () => ({ x: pos.x, y: pos.y - 32 * size });
   const isOut = () => !home && pos && (pos.mode === 'ground' || pos.mode === 'air' || pos.mode === 'held');
-  let yielding = false;
+  let yielding = false, over = null;   // over: where the mouse is
   const shade = () => {
     if (held != null) return; if (!isOut()) { handle.style.display = 'none'; return; }
-    const m = middle(), r = 27 * size, w = innerWidth, h = innerHeight; yielding = [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r]].some(([a, b]) => { const x = m.x + a, y = m.y + b; return x > 0 && y > 0 && x < w && y < h && pressable(x, y); });
+    const m = middle(), r = 27 * size, w = innerWidth, h = innerHeight;
+    // With a mouse, what matters is the spot it's on. A finger gives no warning, so then it's anywhere the pet covers.
+    yielding = over && Math.hypot(over.x - m.x, over.y - m.y) < 75 * size ? pressable(over.x, over.y) : [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r]].some(([a, b]) => { const x = m.x + a, y = m.y + b; return x > 0 && y > 0 && x < w && y < h && pressable(x, y); });
     handle.style.display = 'block'; handle.style.pointerEvents = yielding ? 'none' : 'auto'; handle.style.transform = `translate(${m.x - 30 * size}px,${m.y - 34 * size}px)`;
   };
   const near = e => isOut() && Math.hypot(e.clientX - middle().x, e.clientY - middle().y) < 75 * size;
   let mouse = null;
   const onMove = e => {
-    if (home || held != null || e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch') over = null; if (home || held != null || e.pointerType === 'touch') return;
+    const was = over; over = { x: e.clientX, y: e.clientY }; if (near(e) || (was && Math.hypot(was.x - middle().x, was.y - middle().y) < 75 * size)) shade();
     if (!mouse) requestAnimationFrame(() => { if (mouse && held == null) send('mouse', { ...mouse, btn: false }); mouse = null; });   // never after a press: it would read as letting go
-    mouse = { x: e.clientX, y: e.clientY }; stage.style.opacity = yielding && near(e) ? .4 : 1;   // see-through, so you can read what's behind it
+    mouse = { x: e.clientX, y: e.clientY }; stage.style.opacity = yielding && !showing && near(e) ? .4 : 1;   // see-through, so you can read what's behind it
   };
-  const onPress = e => { if (yielding && near(e) && !e.composedPath().includes(host)) send('scoot', { w: innerWidth }); };
+  const onPress = e => { if (e.pointerType === 'touch' && over) { over = null; shade(); } if (yielding && near(e) && !e.composedPath().includes(host)) send('scoot', { w: innerWidth }); };
 
   /* ---------- picking it up ---------- */
   // Browsers don't always say when a press ends, and a pet that's still "held" can't be touched again. So anything that could mean the end counts as one.
   let at = null;
+  let from = null;
   const drop = () => { if (held == null) return; held = null; handle.classList.remove('held'); send('up', at); shade(); };
   const grab = e => {
     if (e.button > 0 || e.ctrlKey || (held != null && !e.isPrimary)) return; drop(); e.preventDefault();
-    held = e.pointerId; mouse = null; at = { x: e.clientX, y: e.clientY }; handle.classList.add('held'); send('down', at); try { handle.setPointerCapture(held); } catch {}
+    held = e.pointerId; mouse = null; from = at = { x: e.clientX, y: e.clientY }; handle.classList.add('held'); send('down', at); try { handle.setPointerCapture(held); } catch {}
   };
   const drag = e => { if (held == null || e.pointerId !== held) return; if (e.pointerType === 'mouse' && !(e.buttons & 1)) return drop(); at = { x: e.clientX, y: e.clientY }; send('mouse', { ...at, btn: true }); };
-  const letGo = e => { if (held == null || e.pointerId !== held) return; if (e.type === 'pointerup') at = { x: e.clientX, y: e.clientY }; drop(); };
+  const letGo = e => { if (held == null || e.pointerId !== held) return; const tap = e.type === 'pointerup' && from && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 7; if (e.type === 'pointerup') at = { x: e.clientX, y: e.clientY }; drop(); if (tap) tellPage('click'); };
 
   /* ---------- the bottle ---------- */
   const label = () => {
     bottle.setAttribute('aria-label', `Bottle Pet: ${name}`); bottle.classList.toggle('out', !home);
     menu.querySelector('button').textContent = home ? `Let ${name} out` : `Send ${name} home`;
+    const help = menu.querySelector('.help'); help.hidden = !o.help && !ears.click?.size; help.textContent = o.help || `Ask ${name}`;
   };
   const open = yes => { menu.hidden = !yes; bottle.setAttribute('aria-expanded', yes); };
-  const out = () => { if (gone) return; wanted = true; if (!ready || !home) return; home = false; lastWorld = ''; world(); send('out'); label(); };
-  const goHome = () => { wanted = false; if (!home) send('home'); };
+  const out = () => { if (gone) return; wanted = true; if (!ready || !home) return; home = false; lastWorld = ''; world(); send('out'); label(); tellPage('out'); };
+  const goHome = () => { wanted = false; clear_(); if (!home) send('home'); };
 
   const build = () => {
     host = document.createElement('div'); host.id = 'bottle-pet'; host.style.cssText = 'all:initial;position:fixed;left:0;top:0;width:0;height:0;z-index:2147483000';
@@ -92,17 +114,26 @@
 .bottle{position:fixed;${left ? 'left' : 'right'}:calc(12px + env(safe-area-inset-${left ? 'left' : 'right'},0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));width:46px;height:46px;padding:5px;border:0;border-radius:50%;background:#fff8f0;box-shadow:0 2px 10px #0004;cursor:pointer}.bottle svg{display:block;width:100%;height:100%}.bottle.out .fill{opacity:.12}
 :focus-visible{outline:3px solid #128c81;outline-offset:2px}
 .menu{position:fixed;${left ? 'left' : 'right'}:12px;bottom:calc(66px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;min-width:180px;padding:8px;border-radius:16px;background:#fff8f0;box-shadow:0 8px 30px #0005;font:600 15px/1.3 ui-rounded,system-ui,sans-serif}.menu[hidden]{display:none}
-.menu button,.menu a{display:block;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;color:#43202c;font:inherit;text-align:left;text-decoration:none;cursor:pointer}.menu button:hover,.menu a:hover{background:#f3dfc6}.menu a{font-size:13px;color:#7a4a55}@media print{:host{display:none}}`;
+.menu button,.menu a{display:block;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;color:#43202c;font:inherit;text-align:left;text-decoration:none;cursor:pointer}.menu button:hover,.menu a:hover{background:#f3dfc6}.menu a{font-size:13px;color:#7a4a55}.menu [hidden]{display:none}
+.ring{position:fixed;left:0;top:0;border-radius:12px;pointer-events:none;box-shadow:0 0 0 3px #fff8f0,0 0 0 6px #d9573f,0 0 22px 6px #d9573f66;animation:ring 1.6s ease-in-out infinite}.ring[hidden],.card[hidden]{display:none}@keyframes ring{50%{box-shadow:0 0 0 3px #fff8f0,0 0 0 8px #d9573f,0 0 30px 10px #d9573f55}}@media(prefers-reduced-motion:reduce){.ring{animation:none}}
+.card{position:fixed;left:0;top:0;width:max-content;max-width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:14px 16px;border-radius:18px;background:#fff;color:#2b1a22;box-shadow:0 8px 30px #0005;font:500 15px/1.45 ui-rounded,-apple-system,system-ui,sans-serif;text-align:left}
+.card p{margin:0;white-space:pre-line;overflow-wrap:anywhere;padding-right:22px}.card .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.card .row:empty{display:none}.card button{font:inherit;cursor:pointer;border:0}.card .row button{min-height:38px;padding:6px 14px;border-radius:19px;background:#f3dfc6;color:#43202c;font-weight:600}.card .row .main{background:#0f7d74;color:#fff}.card .row button:hover{filter:brightness(.95)}.card .row span{margin-right:auto;color:#7a5a62;font-size:13px}
+.card.byhand button:focus{outline:none}.card .shut{position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:50%;background:none;color:#7a5a62;font-size:20px;line-height:1}.card .shut:hover{background:#f6ece0}@media print{:host{display:none}}`;
     try { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); root.adoptedStyleSheets = [sheet]; } catch { const s = document.createElement('style'); s.textContent = css; root.append(s); }
     const box = document.createElement('div');
-    box.innerHTML = `<div class="stage" aria-hidden="true"><canvas width="1" height="1"></canvas><div class="say"></div></div><div class="handle"></div><div class="menu" hidden><button type="button"></button><a href="https://bottlepet.app/" target="_blank" rel="noopener">What’s Bottle Pet?</a></div><button class="bottle" type="button" aria-expanded="false"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="fill" d="M15 17C9 19 7 23 7 27C7 33 13 35 20 35S33 33 33 27C33 23 31 19 25 17Z" fill="#19a79a"/><path d="M16 6V13C16 17 7 18 7 27C7 33 13 35 20 35S33 33 33 27C33 18 24 17 24 13V6" fill="none" stroke="#43202c" stroke-width="2.6"/><path d="M13 6H27" stroke="#43202c" stroke-width="3.4" stroke-linecap="round"/></svg></button>`;
+    box.innerHTML = `<div class="stage" aria-hidden="true"><canvas width="1" height="1"></canvas><div class="say"></div></div><div class="handle"></div><div class="ring" hidden></div><div class="card" role="dialog" aria-live="polite" hidden><p></p><button class="shut" type="button" aria-label="Close">×</button><div class="row"></div></div><div class="menu" hidden><button type="button"></button><button class="help" type="button" hidden></button><a href="https://bottlepet.app/" target="_blank" rel="noopener">What’s Bottle Pet?</a></div><button class="bottle" type="button" aria-expanded="false"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="fill" d="M15 17C9 19 7 23 7 27C7 33 13 35 20 35S33 33 33 27C33 23 31 19 25 17Z" fill="#19a79a"/><path d="M16 6V13C16 17 7 18 7 27C7 33 13 35 20 35S33 33 33 27C33 18 24 17 24 13V6" fill="none" stroke="#43202c" stroke-width="2.6"/><path d="M13 6H27" stroke="#43202c" stroke-width="3.4" stroke-linecap="round"/></svg></button>`;
     frame = document.createElement('iframe'); frame.setAttribute('sandbox', 'allow-scripts'); frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1; frame.title = 'Bottle Pet'; frame.src = new URL('v1/stage.html', base).href;
     frame.addEventListener('load', () => { if (++loads > 1) { warn('the pet tried to open another page, so it was removed.'); remove(); } });   // nothing in there should ever navigate
-    root.append(frame, ...box.childNodes); [handle, menu, bottle, stage, paint, bubble] = ['.handle', '.menu', '.bottle', '.stage', 'canvas', '.say'].map(s => root.querySelector(s)); pen = paint.getContext('bitmaprenderer');
+    root.append(frame, ...box.childNodes); [ring, card] = ['.ring', '.card'].map(s => root.querySelector(s)); [handle, menu, bottle, stage, paint, bubble] = ['.handle', '.menu', '.bottle', '.stage', 'canvas', '.say'].map(s => root.querySelector(s)); pen = paint.getContext('bitmaprenderer');
 
     bottle.addEventListener('click', () => open(menu.hidden));
     menu.querySelector('button').addEventListener('click', () => { open(false); if (home) { store.set('out'); out(); } else { store.set('in'); goHome(); } });
-    for (const type of ['keydown', 'keyup', 'keypress']) host.addEventListener(type, e => { if (type === 'keydown' && e.key === 'Escape') open(false); e.stopPropagation(); });   // so games don't take them as moves
+    menu.querySelector('.help').addEventListener('click', () => { open(false); tellPage('click'); });
+    // The outline on a button is for people using the keyboard.
+    addEventListener('pointerdown', () => card.classList.add('byhand'), { passive: true, capture: true }); addEventListener('keydown', () => card.classList.remove('byhand'), true);
+    card.querySelector('.shut').addEventListener('click', () => clear_()); addEventListener('keydown', e => { if (e.key === 'Escape' && !card.hidden) clear_(); });
+    addEventListener('pointerup', e => { if (aim && !choosing && e.composedPath().includes(aim)) setTimeout(clear_, 0); }, true);   // they did what it was pointing at
+    for (const type of ['keydown', 'keyup', 'keypress']) host.addEventListener(type, e => { if (type === 'keydown' && e.key === 'Escape') { open(false); clear_(); } e.stopPropagation(); });   // so games don't take them as moves
 
     handle.addEventListener('pointerdown', grab); handle.addEventListener('lostpointercapture', letGo); handle.addEventListener('dragstart', e => e.preventDefault());
     addEventListener('pointermove', drag, true); for (const type of ['pointerup', 'pointercancel']) addEventListener(type, letGo, true);
@@ -112,6 +143,74 @@
     addEventListener('pointerdown', e => { if (!menu.hidden && !e.composedPath().includes(host)) open(false); }, { passive: true });
     addEventListener('scroll', soon, { passive: true, capture: true }); addEventListener('resize', soon); timer = setInterval(() => { if (!document.hidden && !home) soon(); }, 700);
   };
+
+  /* ---------- helping out: pointing at things, asking, and showing people around ---------- */
+  let ring, card, choosing = null, trip = 0, arrival = null, showing = false;
+  const ears = {}, sleep = ms => new Promise(r => setTimeout(r, ms)), slow = matchMedia('(prefers-reduced-motion:reduce)');
+  const tellPage = type => { for (const f of [...(ears[type] || [])]) try { f({ type, name }); } catch (error) { setTimeout(() => { throw error; }); } try { document.dispatchEvent(new CustomEvent('bottlepet:' + type, { detail: { name } })); } catch {} };
+  const find = target => { if (target instanceof Element) return target; try { return document.querySelector(target); } catch { warn(`“${target}” isn’t a valid CSS selector.`); return null; } };
+  const spot = r => Math.max(34, Math.min((document.documentElement.clientWidth || innerWidth) - 34, r.left + Math.min(r.width / 2, 130)));   // where on it the pet stands
+  const inSight = r => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  // The part of it that shows, when it sits in something that scrolls.
+  const visible = el => {
+    const b = el.getBoundingClientRect(), r = { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
+    for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) { const s = getComputedStyle(p); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue; const q = p.getBoundingClientRect(); r.left = Math.max(r.left, q.left); r.top = Math.max(r.top, q.top); r.right = Math.min(r.right, q.right); r.bottom = Math.min(r.bottom, q.bottom); }
+    return { ...r, width: r.right - r.left, height: r.bottom - r.top };
+  };
+  // Keeps the ring on what it's pointing at, and the card beside the pet but never over that thing.
+  const arrange = () => {
+    if (!ring) return; const r = aim?.isConnected ? visible(aim) : null, there = r && r.width > 0 && r.height > 0 && inSight(r); ring.hidden = !there || !showing;
+    if (there) ring.style.cssText = `width:${r.width + 8}px;height:${r.height + 8}px;transform:translate(${r.left - 4}px,${r.top - 4}px)`;
+    if (card.hidden) return; const w = card.offsetWidth, h = card.offsetHeight, W = document.documentElement.clientWidth || innerWidth, p = there && showing && stands(aim.getBoundingClientRect()) ? { x: spot(aim.getBoundingClientRect()), y: r.top } : !home && pos ? pos : { x: left ? 60 : W - 60, y: innerHeight - 20 }, head = p.y - 84 * size, keep = (v, a, b) => Math.max(a, Math.min(b, v));
+    let x = keep(p.x - w / 2, 12, W - w - 12), y = head - h; const hits = (x, y) => there && x < r.right + 8 && x + w > r.left - 8 && y < r.bottom + 8 && y + h > r.top - 8;
+    if (y < 12) { y = keep(head, 12, innerHeight - h - 12); x = p.x + 44 * size + w < W - 12 ? p.x + 44 * size : p.x - 44 * size - w; x = keep(x, 12, W - w - 12); }   // no room above, so beside it
+    if (hits(x, y)) { if (r.bottom + 14 + h < innerHeight - 8) y = r.bottom + 14; else if (r.top - 14 - h > 8) y = r.top - 14 - h; }
+    card.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+  };
+  const settle = answer => { const f = choosing; choosing = null; f?.(answer); };
+  const putAway = brb => { if (!card) return; const focused = !brb && card.contains(root.activeElement); card.hidden = true; root.querySelector('.say').style.visibility = ''; if (focused) bottle.focus({ preventScroll: true }); };
+  // Everything it was in the middle of is over: whoever is waiting for an answer gets null.
+  const clear_ = () => { trip++; aim = null; showing = false; settle(null); arrival?.(false); arrival = null; if (!ring) return; putAway(); ring.hidden = true; if (ready) send('stay', false); soon(); };
+  const comeOut = async () => {
+    for (let i = 0; !ready && i < 100 && !gone; i++) await sleep(100); if (gone || !ready) return false;
+    if (home) out(); for (let i = 0; i < 40 && !gone; i++) { if (!home && pos?.mode === 'ground') return true; await sleep(100); } return !home;
+  };
+  const write = (text, buttons = [], note = '') => {
+    const row = card.querySelector('.row'), focused = card.contains(root.activeElement); card.querySelector('p').textContent = String(text).slice(0, 400); card.setAttribute('aria-label', name); row.replaceChildren();
+    if (note) { const s = document.createElement('span'); s.textContent = note; row.append(s); }
+    buttons.forEach((b, i) => { const e = document.createElement('button'), value = b?.value ?? b?.label ?? b; e.type = 'button'; e.textContent = String(b?.label ?? b).slice(0, 40); if (b?.main ?? !i) e.className = 'main'; e.addEventListener('click', () => settle(value)); row.append(e); });
+    card.hidden = false; root.querySelector('.say').style.visibility = 'hidden'; if (focused) (row.querySelector('.main') || card.querySelector('.shut')).focus({ preventScroll: true }); arrange();
+  };
+  const choice = (text, buttons, note) => new Promise(r => { choosing = r; write(text, buttons, note); });
+  // Scrolls to something if it's out of sight and sends the pet there. When it lands, the thing is outlined and then() brings up the words.
+  // If it's held up on the way, they come without it.
+  const walkTo = async (el, mine, then) => {
+    arrival?.(false); arrival = null; const typing = card?.contains(root.activeElement); putAway(true); aim = el; showing = false; soon(); for (let i = 0; !ready && i < 100 && !gone; i++) await sleep(100); if (!ready || gone || mine !== trip) return false; if (home) out();
+    let r = el.getBoundingClientRect(); if (r.top < 130 * size || r.bottom > innerHeight - 70) { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: slow.matches ? 'auto' : 'smooth' }); for (let i = 0, was = NaN; i < 30; i++) { await sleep(60); const y = el.getBoundingClientRect().top; if (Math.abs(y - was) < 1) break; was = y; } }
+    if (mine !== trip) return false; r = el.getBoundingClientRect(); if (!r.width || !el.getClientRects().length) { warn('what it was asked to go to isn’t showing on the page.'); aim = null; then?.(); return false; }
+    stage.style.opacity = 1; lastWorld = ''; world(); const on = stands(r), n = ++count, came = new Promise(done => { arrival = done; }); waitingFor = n;
+    send('go', on ? { n, id: number(el), look: r.left + r.width / 2 } : { n, x: spot(r), y: r.bottom, look: r.left + r.width / 2 });   // with no room on top, it waits underneath
+    await Promise.race([came, sleep(2200)]); if (mine !== trip || aim !== el) return false;
+    showing = true; then?.(); arrange(); if (typing) (card.querySelector('.main') || card.querySelector('.shut')).focus({ preventScroll: true });
+    return await came;
+  };
+  let waitingFor = 0;
+  const goTo = async (target, text) => {
+    clear_(); const mine = trip, el = find(target); if (!el) { warn(`there’s nothing on the page for “${target}”.`); return false; }
+    return await walkTo(el, mine, () => text && write(text));
+  };
+  const ask = async (text, buttons = ['OK']) => { clear_(); const mine = trip; if (!await comeOut() || mine !== trip) return null; send('stay', true); const answer = await choice(text, buttons); if (mine === trip) clear_(); return answer; };
+  const tour = async steps => {
+    clear_(); const mine = trip, list = [...steps]; let i = 0;
+    while (i < list.length) {
+      const s = list[i], el = s.on ? find(s.on) : null; if (s.on && !el) { warn(`the tour left out “${s.on}”, which isn’t on the page.`); list.splice(i, 1); continue; }
+      const last = i === list.length - 1, show = () => choice(s.say || '', [...(i ? [{ label: 'Back', value: -1, main: false }] : []), { label: last ? 'Done' : 'Next', value: 1, main: true }], `${i + 1} of ${list.length}`); let answer;
+      if (el) answer = await new Promise(done => { walkTo(el, mine, () => show().then(done)).then(() => { if (mine !== trip) done(null); }); }); else { arrival?.(false); arrival = null; aim = null; showing = false; if (!await comeOut() || mine !== trip) return false; send('stay', true); soon(); answer = await show(); }
+      if (answer === null || mine !== trip) return false; i += answer;
+    }
+    clear_(); BottlePet.win(); return true;
+  };
+  const on = (type, f) => { (ears[type] ??= new Set()).add(f); if (type === 'ready' && ready) setTimeout(() => f({ type, name }), 0); if (menu) label(); return () => { ears[type].delete(f); if (menu) label(); }; };
 
   /* ---------- drawing ---------- */
   // Nothing here can be touched, and no frame lies over the page: browsers let those swallow scrolling, even when they're invisible.
@@ -146,16 +245,21 @@
     else if (type === 'float') float(value);
     else if (type === 'loaded') load();
     else if (type === 'broken') { warn(`this character doesn’t work: ${value}`); send('pick', 'genie'); }
-    else if (type === 'state') { const { x, y, mode } = value || {}; if (Number.isFinite(x) && Number.isFinite(y)) { pos = { x, y, mode }; shade(); } }
-    else if (type === 'home') { home = true; pos = null; held = null; handle.classList.remove('held'); handle.style.display = 'none'; clear(); label(); if (wanted) wanted = false; }
+    else if (type === 'state') { const { x, y, mode } = value || {}; if (Number.isFinite(x) && Number.isFinite(y)) { pos = { x, y, mode }; shade(); arrange(); } }
+    else if (type === 'there') { if (value?.n === waitingFor) { arrival?.(!!value.there); arrival = null; } }
+    else if (type === 'home') { home = true; pos = null; held = null; handle.classList.remove('held'); handle.style.display = 'none'; clear(); label(); if (wanted) wanted = false; clear_(); tellPage('home'); }
     else if (type === 'ready' && !ready) {
-      ready = true; name = String(value?.name || 'the pet').slice(0, 20); if (/^#[0-9a-f]{6}$/i.test(value?.smoke)) bottle.querySelector('.fill').setAttribute('fill', value.smoke); label();
+      ready = true; name = String(value?.name || 'the pet').slice(0, 20); if (/^#[0-9a-f]{6}$/i.test(value?.smoke)) bottle.querySelector('.fill').setAttribute('fill', value.smoke); label(); tellPage('ready');
       const before = store.get(), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
       if (wanted || before === 'out' || (before !== 'in' && o.start !== 'in' && !calm)) setTimeout(out, 900);
     }
   };
-  const remove = () => { gone = true; clearInterval(timer); removeEventListener('message', hear); held = null; removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onPress, true); removeEventListener('scroll', soon, true); removeEventListener('resize', soon); host?.remove(); };
+  const remove = () => { clear_(); gone = true; clearInterval(timer); removeEventListener('message', hear); held = null; removeEventListener('pointermove', onMove); removeEventListener('pointerdown', onPress, true); removeEventListener('scroll', soon, true); removeEventListener('resize', soon); host?.remove(); };
 
-  window.BottlePet = { out, home: goHome, say: text => { if (!home) send('say', String(text)); }, win: () => { if (!home) send('news', true); }, lose: () => { if (!home) send('news', false); }, remove };
+  // Short things go in a bubble that fades. Longer ones go on a card, which stays until it's been read or closed.
+  let reading = 0;
+  const say = text => { text = String(text); if (home) return; if (text.length <= 60) return pos ? send('say', text) : comeOut().then(yes => { if (yes && !home) send('say', text); });   // still pouring out of the bottle, so it waits until it's landed
+    clear_(); write(text); send('stay', true); const mine = trip; clearTimeout(reading); reading = setTimeout(() => { if (mine === trip) clear_(); }, 3000 + text.length * 70); };
+  window.BottlePet = { goTo, ask, tour, on, clear: () => clear_(), out, home: goHome, say, win: () => { if (!home) send('news', true); }, lose: () => { if (!home) send('news', false); }, remove };
   if (document.body && document.readyState !== 'loading') build(); else addEventListener('DOMContentLoaded', build, { once: true });
 })();

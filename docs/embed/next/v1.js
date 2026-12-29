@@ -258,7 +258,8 @@
 
   // Short things go in a bubble that fades. Longer ones go on a card, which stays until it's been read or closed.
   let reading = 0;
-  const say = text => { text = String(text); if (home) return; if (text.length <= 60) return send('say', text); clear_(); write(text); send('stay', true); const mine = trip; clearTimeout(reading); reading = setTimeout(() => { if (mine === trip) clear_(); }, 3000 + text.length * 70); };
+  const say = text => { text = String(text); if (home) return; if (text.length <= 60) return pos ? send('say', text) : comeOut().then(yes => { if (yes && !home) send('say', text); });   // still pouring out of the bottle, so it waits until it's landed
+    clear_(); write(text); send('stay', true); const mine = trip; clearTimeout(reading); reading = setTimeout(() => { if (mine === trip) clear_(); }, 3000 + text.length * 70); };
   window.BottlePet = { goTo, ask, tour, on, clear: () => clear_(), out, home: goHome, say, win: () => { if (!home) send('news', true); }, lose: () => { if (!home) send('news', false); }, remove };
   if (document.body && document.readyState !== 'loading') build(); else addEventListener('DOMContentLoaded', build, { once: true });
 })();
