@@ -31,7 +31,7 @@
   const o = me.dataset, base = new URL('.', me.src), BUILT_IN = ['genie', 'nisse', 'orbit', 'ember'], small = innerWidth < 640;
   const size = Math.min(1.6, Math.max(.5, parseFloat(o.size) || (small ? .8 : 1))), energy = { chill: 0, normal: 1, bouncy: 2 }[o.energy] ?? 1, left = o.corner === 'left';
   const store = { get: (k = 'bottle-pet') => { try { return localStorage.getItem(k); } catch { return null; } }, set: (v, k = 'bottle-pet') => { try { localStorage.setItem(k, v); } catch {} } };
-  let frame, root, host, bottle, menu, handle, stage, paint, bubble, ready = false, home = true, name = 'the pet', pos = null, held = null, wanted = false, gone = false, loads = 0, timer = 0, aim = null, staying = false, post = null, postAt = '';   // aim: what it was asked to point out. post: what it was asked to stay on
+  let frame, root, host, bottle, menu, handle, stage, paint, bubble, ready = false, home = true, name = 'the pet', pos = null, held = null, wanted = false, gone = false, loads = 0, timer = 0, aim = null, staying = false, post = null, postAt = '', under = null;   // aim: what it was asked to point out. post: what it was asked to stay on
 
   const send = (type, value) => frame?.contentWindow?.postMessage({ bottlePet: 1, type, value }, '*');
   const warn = text => console.warn('Bottle Pet: ' + text);
@@ -46,7 +46,9 @@
     let spots = []; if (o.standOn) try { spots = document.querySelectorAll(o.standOn); } catch { o.standOn = ''; warn('data-stand-on isn’t a valid CSS selector.'); }
     // What's inside something else comes first, since the pet takes the first ones to be in front.
     if (postAt && !post?.isConnected) { const again = document.querySelector(postAt); if (again !== post) { post = again; if (again) setTimeout(sendStay, 0); } }   // the page drew it anew
-    const asked = [...new Set([aim, post])].filter(Boolean); for (const el of [...asked, ...[...spots].reverse().filter(el => !asked.includes(el))]) {
+    // What it was sent to stays solid until it has left, even when it's not on the list, or it would drop through before it could jump.
+    if (under && under !== aim && under !== post && pos?.mode === 'ground' && pos.on !== number(under)) under = null;
+    const asked = [...new Set([aim, post, under])].filter(el => el?.isConnected); for (const el of [...asked, ...[...spots].reverse().filter(el => !asked.includes(el))]) {
       const r = el.getBoundingClientRect(), wide = asked.includes(el) ? Math.max(0, 90 - r.width) / 2 : 0; if (wide) { if (stands(r)) windows.push({ id: number(el), x: Math.round(r.left - wide), y: Math.round(r.top), w: 90, h: Math.round(r.height) }); continue; }   // it can balance on something small if you ask it to
       if (r.width < 70 || r.bottom < 0 || r.top > h || r.top < 60 * size || !el.getClientRects().length) continue;
       windows.push({ id: number(el), x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }); if (windows.length === 40) break;
@@ -270,7 +272,8 @@
     else if (type === 'float') float(value);
     else if (type === 'loaded') load();
     else if (type === 'broken') { warn(`this character doesn’t work: ${value}`); current = 'genie'; send('pick', 'genie'); }
-    else if (type === 'state') { const { x, y, mode } = value || {}; if (Number.isFinite(x) && Number.isFinite(y)) { pos = { x, y, mode }; shade(); arrange(); } }
+    else if (type === 'state') { const { x, y, mode, on } = value || {}; if (Number.isFinite(x) && Number.isFinite(y)) { pos = { x, y, mode, on }; if (mode === 'ground') for (const el of [aim, post]) if (el && on === number(el)) under = el;
+        shade(); arrange(); } }
     else if (type === 'swapped') { if (value?.n === swaps) { swapped?.(value); swapped = null; } }
     else if (type === 'there') { if (value?.n === waitingFor) { arrival?.(!!value.there); arrival = null; } }
     else if (type === 'home') { home = true; pos = null; held = null; handle.classList.remove('held'); handle.style.display = 'none'; clear(); label(); if (wanted) wanted = false; clear_(); tellPage('home'); }

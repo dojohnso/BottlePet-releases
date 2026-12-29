@@ -991,8 +991,8 @@ if (window.origin === 'null' && parent !== window) {
   window.PetHost = m => { if (m.type === 'screen') Pet.view(m.value); else if (m.type === 'home') { isHome = true; tell('home'); } };
   // Where the pet is, so the page can put a handle over it.
   setInterval(() => {
-    if (isHome) return; const s = Pet.state(), now = [Math.round(s.x), Math.round(s.y), s.mode, s.size].join(); if (now === last) return; last = now;
-    tell('state', { x: s.x, y: s.y, mode: s.mode, size: s.size });
+    if (isHome) return; const s = Pet.state(), now = [Math.round(s.x), Math.round(s.y), s.mode, s.size, s.on].join(); if (now === last) return; last = now;
+    tell('state', { x: s.x, y: s.y, mode: s.mode, size: s.size, on: typeof s.on === 'number' ? s.on : null });
   }, 40);
   // On its way to something the page asked for. It keeps trying for a while, since that can take a walk, a hop and another hop.
   let goal = null, seen = { windows: [], screens: [] };
