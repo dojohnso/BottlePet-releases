@@ -54,24 +54,32 @@
 
   /* ---------- never in the way ---------- */
   // Only a small handle over the pet can be touched. If there's something underneath that people may want to press, even that lets go.
-  const PRESSABLE = 'a,button,input,select,textarea,label,summary,audio,video,iframe,[role=button],[role=link],[role=tab],[role=dialog],[role=slider],[onclick],[contenteditable],[tabindex]';
-  const pressable = (x, y) => { const el = document.elementsFromPoint(x, y).find(el => el !== host); return !!el && (!!el.closest(PRESSABLE) || getComputedStyle(el).cursor === 'pointer'); };
+  const PRESSABLE = 'a,button,input,select,textarea,summary,audio,video,iframe,[role=button],[role=link],[role=tab],[role=dialog],[role=slider],[onclick],[contenteditable],[tabindex]:not([tabindex="-1"])';
+  // A label is often a wide, mostly empty box, so only its words count.
+  const onWords = (label, x, y) => {
+    if (!label) return false; const all = document.createTreeWalker(label, NodeFilter.SHOW_TEXT), range = document.createRange();
+    while (all.nextNode()) { if (!all.currentNode.data.trim()) continue; range.selectNodeContents(all.currentNode); for (const q of range.getClientRects()) if (x > q.left - 3 && x < q.right + 3 && y > q.top - 3 && y < q.bottom + 3) return true; } return false;
+  };
+  const pressable = (x, y) => { const el = document.elementsFromPoint(x, y).find(el => el !== host); return !!el && (!!el.closest(PRESSABLE) || getComputedStyle(el).cursor === 'pointer' || onWords(el.closest('label'), x, y)); };
   const middle = () => ({ x: pos.x, y: pos.y - 32 * size });
   const isOut = () => !home && pos && (pos.mode === 'ground' || pos.mode === 'air' || pos.mode === 'held');
-  let yielding = false;
+  let yielding = false, over = null;   // over: where the mouse is
   const shade = () => {
     if (held != null) return; if (!isOut()) { handle.style.display = 'none'; return; }
-    const m = middle(), r = 27 * size, w = innerWidth, h = innerHeight; yielding = [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r]].some(([a, b]) => { const x = m.x + a, y = m.y + b; return x > 0 && y > 0 && x < w && y < h && pressable(x, y); });
+    const m = middle(), r = 27 * size, w = innerWidth, h = innerHeight;
+    // With a mouse, what matters is the spot it's on. A finger gives no warning, so then it's anywhere the pet covers.
+    yielding = over && Math.hypot(over.x - m.x, over.y - m.y) < 75 * size ? pressable(over.x, over.y) : [[0, 0], [-r, 0], [r, 0], [0, -r], [0, r]].some(([a, b]) => { const x = m.x + a, y = m.y + b; return x > 0 && y > 0 && x < w && y < h && pressable(x, y); });
     handle.style.display = 'block'; handle.style.pointerEvents = yielding ? 'none' : 'auto'; handle.style.transform = `translate(${m.x - 30 * size}px,${m.y - 34 * size}px)`;
   };
   const near = e => isOut() && Math.hypot(e.clientX - middle().x, e.clientY - middle().y) < 75 * size;
   let mouse = null;
   const onMove = e => {
-    if (home || held != null || e.pointerType === 'touch') return;
+    if (e.pointerType === 'touch') over = null; if (home || held != null || e.pointerType === 'touch') return;
+    const was = over; over = { x: e.clientX, y: e.clientY }; if (near(e) || (was && Math.hypot(was.x - middle().x, was.y - middle().y) < 75 * size)) shade();
     if (!mouse) requestAnimationFrame(() => { if (mouse && held == null) send('mouse', { ...mouse, btn: false }); mouse = null; });   // never after a press: it would read as letting go
     mouse = { x: e.clientX, y: e.clientY }; stage.style.opacity = yielding && !showing && near(e) ? .4 : 1;   // see-through, so you can read what's behind it
   };
-  const onPress = e => { if (yielding && near(e) && !e.composedPath().includes(host)) send('scoot', { w: innerWidth }); };
+  const onPress = e => { if (e.pointerType === 'touch' && over) { over = null; shade(); } if (yielding && near(e) && !e.composedPath().includes(host)) send('scoot', { w: innerWidth }); };
 
   /* ---------- picking it up ---------- */
   // Browsers don't always say when a press ends, and a pet that's still "held" can't be touched again. So anything that could mean the end counts as one.
