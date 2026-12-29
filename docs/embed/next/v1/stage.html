@@ -983,7 +983,7 @@ if (window.origin === 'null' && parent !== window) {
     if (t > goal.end) return finish(false);
     if (s.mode !== 'ground' || s.act === 'walk') return;
     if (Math.abs(s.x - x) < 14 && (w ? s.on === w.id : s.y >= y - 30)) return finish(true);
-    if (t > goal.again) { goal.again = t + 700; Pet.come(x, y); }
+    if (t > goal.again) { goal.again = t + 700; Pet.come(x, w ? y + 28 : y); }   // come() takes anything up to 30 above, such as the edge of the box it's in
   }, 60);
   const does = {
     go: v => { const t = performance.now(); if (goal) finish(false); goal = { ...v, end: t + 9000, again: 0 }; Pet.busy(true); },

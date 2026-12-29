@@ -139,6 +139,7 @@
   const ears = {}, sleep = ms => new Promise(r => setTimeout(r, ms)), slow = matchMedia('(prefers-reduced-motion:reduce)');
   const tellPage = type => { for (const f of [...(ears[type] || [])]) try { f({ type, name }); } catch (error) { setTimeout(() => { throw error; }); } try { document.dispatchEvent(new CustomEvent('bottlepet:' + type, { detail: { name } })); } catch {} };
   const find = target => { if (target instanceof Element) return target; try { return document.querySelector(target); } catch { warn(`“${target}” isn’t a valid CSS selector.`); return null; } };
+  const spot = r => Math.max(34, Math.min((document.documentElement.clientWidth || innerWidth) - 34, r.left + Math.min(r.width / 2, 130)));   // where on it the pet stands
   const inSight = r => r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   // The part of it that shows, when it sits in something that scrolls.
   const visible = el => {
@@ -150,7 +151,7 @@
   const arrange = () => {
     if (!ring) return; const r = aim?.isConnected ? visible(aim) : null, there = r && r.width > 0 && r.height > 0 && inSight(r); ring.hidden = !there || !showing;
     if (there) ring.style.cssText = `width:${r.width + 8}px;height:${r.height + 8}px;transform:translate(${r.left - 4}px,${r.top - 4}px)`;
-    if (card.hidden) return; const w = card.offsetWidth, h = card.offsetHeight, W = document.documentElement.clientWidth || innerWidth, p = !home && pos ? pos : { x: left ? 60 : W - 60, y: innerHeight - 20 }, head = p.y - 84 * size, keep = (v, a, b) => Math.max(a, Math.min(b, v));
+    if (card.hidden) return; const w = card.offsetWidth, h = card.offsetHeight, W = document.documentElement.clientWidth || innerWidth, p = there && showing && stands(aim.getBoundingClientRect()) ? { x: spot(aim.getBoundingClientRect()), y: r.top } : !home && pos ? pos : { x: left ? 60 : W - 60, y: innerHeight - 20 }, head = p.y - 84 * size, keep = (v, a, b) => Math.max(a, Math.min(b, v));
     let x = keep(p.x - w / 2, 12, W - w - 12), y = head - h; const hits = (x, y) => there && x < r.right + 8 && x + w > r.left - 8 && y < r.bottom + 8 && y + h > r.top - 8;
     if (y < 12) { y = keep(head, 12, innerHeight - h - 12); x = p.x + 44 * size + w < W - 12 ? p.x + 44 * size : p.x - 44 * size - w; x = keep(x, 12, W - w - 12); }   // no room above, so beside it
     if (hits(x, y)) { if (r.bottom + 14 + h < innerHeight - 8) y = r.bottom + 14; else if (r.top - 14 - h > 8) y = r.top - 14 - h; }
@@ -171,27 +172,28 @@
     card.hidden = false; root.querySelector('.say').style.visibility = 'hidden'; if (focused) (row.querySelector('.main') || card.querySelector('.shut')).focus({ preventScroll: true }); arrange();
   };
   const choice = (text, buttons, note) => new Promise(r => { choosing = r; write(text, buttons, note); });
-  // Walks to something on the page. Things out of sight are scrolled to first.
-  const walkTo = async (el, mine) => {
-    putAway(); aim = el; showing = false; soon(); if (!await comeOut() || mine !== trip) return false;
+  // Scrolls to something if it's out of sight, outlines it and calls then(), so the words never wait for the pet. The pet follows.
+  const walkTo = async (el, mine, then) => {
+    arrival?.(false); arrival = null; putAway(); aim = el; showing = false; soon(); for (let i = 0; !ready && i < 100 && !gone; i++) await sleep(100); if (!ready || gone || mine !== trip) return false; if (home) out();
     let r = el.getBoundingClientRect(); if (r.top < 130 * size || r.bottom > innerHeight - 70) { el.scrollIntoView({ block: 'center', inline: 'nearest', behavior: slow.matches ? 'auto' : 'smooth' }); for (let i = 0, was = NaN; i < 30; i++) { await sleep(60); const y = el.getBoundingClientRect().top; if (Math.abs(y - was) < 1) break; was = y; } }
-    if (mine !== trip) return false; r = el.getBoundingClientRect(); if (!r.width || !el.getClientRects().length) { warn('what it was asked to go to isn’t showing on the page.'); return false; }
-    showing = true; stage.style.opacity = 1; lastWorld = ''; world(); arrange(); const on = stands(r), n = ++count, came = new Promise(done => { arrival = done; });
-    send('go', on ? { n, id: number(el), look: r.left + r.width / 2 } : { n, x: r.left + Math.min(r.width / 2, 130), y: r.bottom, look: r.left + r.width / 2 });   // with no room on top, it waits underneath
-    waitingFor = n; return await came;
+    if (mine !== trip) return false; r = el.getBoundingClientRect(); if (!r.width || !el.getClientRects().length) { warn('what it was asked to go to isn’t showing on the page.'); aim = null; then?.(); return false; }
+    showing = true; stage.style.opacity = 1; lastWorld = ''; world(); then?.(); arrange(); const on = stands(r), n = ++count, came = new Promise(done => { arrival = done; }); waitingFor = n;
+    send('go', on ? { n, id: number(el), look: r.left + r.width / 2 } : { n, x: spot(r), y: r.bottom, look: r.left + r.width / 2 });   // with no room on top, it waits underneath
+    return await came;
   };
   let waitingFor = 0;
   const goTo = async (target, text) => {
     clear_(); const mine = trip, el = find(target); if (!el) { warn(`there’s nothing on the page for “${target}”.`); return false; }
-    const there = await walkTo(el, mine); if (mine !== trip) return false; if (text) write(text); return there;
+    return await walkTo(el, mine, () => text && write(text));
   };
   const ask = async (text, buttons = ['OK']) => { clear_(); const mine = trip; if (!await comeOut() || mine !== trip) return null; send('stay', true); const answer = await choice(text, buttons); if (mine === trip) clear_(); return answer; };
   const tour = async steps => {
     clear_(); const mine = trip, list = [...steps]; let i = 0;
     while (i < list.length) {
       const s = list[i], el = s.on ? find(s.on) : null; if (s.on && !el) { warn(`the tour left out “${s.on}”, which isn’t on the page.`); list.splice(i, 1); continue; }
-      if (el) await walkTo(el, mine); else { aim = null; showing = false; if (!await comeOut()) return false; send('stay', true); soon(); } if (mine !== trip) return false;
-      const last = i === list.length - 1, answer = await choice(s.say || '', [{ label: last ? 'Done' : 'Next', value: 1, main: true }, ...(i ? [{ label: 'Back', value: -1 }] : [])], `${i + 1} of ${list.length}`); if (answer === null || mine !== trip) return false; i += answer;
+      const last = i === list.length - 1, show = () => choice(s.say || '', [{ label: last ? 'Done' : 'Next', value: 1, main: true }, ...(i ? [{ label: 'Back', value: -1 }] : [])], `${i + 1} of ${list.length}`); let answer;
+      if (el) answer = await new Promise(done => { walkTo(el, mine, () => show().then(done)).then(() => { if (mine !== trip) done(null); }); }); else { arrival?.(false); arrival = null; aim = null; showing = false; if (!await comeOut() || mine !== trip) return false; send('stay', true); soon(); answer = await show(); }
+      if (answer === null || mine !== trip) return false; i += answer;
     }
     clear_(); BottlePet.win(); return true;
   };
