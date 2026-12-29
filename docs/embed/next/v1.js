@@ -110,7 +110,7 @@
 .ring{position:fixed;left:0;top:0;border-radius:12px;pointer-events:none;box-shadow:0 0 0 3px #fff8f0,0 0 0 6px #d9573f,0 0 22px 6px #d9573f66;animation:ring 1.6s ease-in-out infinite}.ring[hidden],.card[hidden]{display:none}@keyframes ring{50%{box-shadow:0 0 0 3px #fff8f0,0 0 0 8px #d9573f,0 0 30px 10px #d9573f55}}@media(prefers-reduced-motion:reduce){.ring{animation:none}}
 .card{position:fixed;left:0;top:0;width:max-content;max-width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;padding:14px 16px;border-radius:18px;background:#fff;color:#2b1a22;box-shadow:0 8px 30px #0005;font:500 15px/1.45 ui-rounded,-apple-system,system-ui,sans-serif;text-align:left}
 .card p{margin:0;white-space:pre-line;overflow-wrap:anywhere;padding-right:22px}.card .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.card .row:empty{display:none}.card button{font:inherit;cursor:pointer;border:0}.card .row button{min-height:38px;padding:6px 14px;border-radius:19px;background:#f3dfc6;color:#43202c;font-weight:600}.card .row .main{background:#0f7d74;color:#fff}.card .row button:hover{filter:brightness(.95)}.card .row span{margin-right:auto;color:#7a5a62;font-size:13px}
-.card .shut{position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:50%;background:none;color:#7a5a62;font-size:20px;line-height:1}.card .shut:hover{background:#f6ece0}@media print{:host{display:none}}`;
+.card.byhand button:focus{outline:none}.card .shut{position:absolute;right:6px;top:6px;width:32px;height:32px;border-radius:50%;background:none;color:#7a5a62;font-size:20px;line-height:1}.card .shut:hover{background:#f6ece0}@media print{:host{display:none}}`;
     try { const sheet = new CSSStyleSheet(); sheet.replaceSync(css); root.adoptedStyleSheets = [sheet]; } catch { const s = document.createElement('style'); s.textContent = css; root.append(s); }
     const box = document.createElement('div');
     box.innerHTML = `<div class="stage" aria-hidden="true"><canvas width="1" height="1"></canvas><div class="say"></div></div><div class="handle"></div><div class="ring" hidden></div><div class="card" role="dialog" aria-live="polite" hidden><p></p><button class="shut" type="button" aria-label="Close">×</button><div class="row"></div></div><div class="menu" hidden><button type="button"></button><button class="help" type="button" hidden></button><a href="https://bottlepet.app/" target="_blank" rel="noopener">What’s Bottle Pet?</a></div><button class="bottle" type="button" aria-expanded="false"><svg viewBox="0 0 40 40" aria-hidden="true"><path class="fill" d="M15 17C9 19 7 23 7 27C7 33 13 35 20 35S33 33 33 27C33 23 31 19 25 17Z" fill="#19a79a"/><path d="M16 6V13C16 17 7 18 7 27C7 33 13 35 20 35S33 33 33 27C33 18 24 17 24 13V6" fill="none" stroke="#43202c" stroke-width="2.6"/><path d="M13 6H27" stroke="#43202c" stroke-width="3.4" stroke-linecap="round"/></svg></button>`;
@@ -121,6 +121,8 @@
     bottle.addEventListener('click', () => open(menu.hidden));
     menu.querySelector('button').addEventListener('click', () => { open(false); if (home) { store.set('out'); out(); } else { store.set('in'); goHome(); } });
     menu.querySelector('.help').addEventListener('click', () => { open(false); tellPage('click'); });
+    // The outline on a button is for people using the keyboard.
+    addEventListener('pointerdown', () => card.classList.add('byhand'), { passive: true, capture: true }); addEventListener('keydown', () => card.classList.remove('byhand'), true);
     card.querySelector('.shut').addEventListener('click', () => clear_()); addEventListener('keydown', e => { if (e.key === 'Escape' && !card.hidden) clear_(); });
     addEventListener('pointerup', e => { if (aim && !choosing && e.composedPath().includes(aim)) setTimeout(clear_, 0); }, true);   // they did what it was pointing at
     for (const type of ['keydown', 'keyup', 'keypress']) host.addEventListener(type, e => { if (type === 'keydown' && e.key === 'Escape') { open(false); clear_(); } e.stopPropagation(); });   // so games don't take them as moves
@@ -194,7 +196,7 @@
     clear_(); const mine = trip, list = [...steps]; let i = 0;
     while (i < list.length) {
       const s = list[i], el = s.on ? find(s.on) : null; if (s.on && !el) { warn(`the tour left out “${s.on}”, which isn’t on the page.`); list.splice(i, 1); continue; }
-      const last = i === list.length - 1, show = () => choice(s.say || '', [{ label: last ? 'Done' : 'Next', value: 1, main: true }, ...(i ? [{ label: 'Back', value: -1 }] : [])], `${i + 1} of ${list.length}`); let answer;
+      const last = i === list.length - 1, show = () => choice(s.say || '', [...(i ? [{ label: 'Back', value: -1, main: false }] : []), { label: last ? 'Done' : 'Next', value: 1, main: true }], `${i + 1} of ${list.length}`); let answer;
       if (el) answer = await new Promise(done => { walkTo(el, mine, () => show().then(done)).then(() => { if (mine !== trip) done(null); }); }); else { arrival?.(false); arrival = null; aim = null; showing = false; if (!await comeOut() || mine !== trip) return false; send('stay', true); soon(); answer = await show(); }
       if (answer === null || mine !== trip) return false; i += answer;
     }
