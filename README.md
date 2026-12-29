@@ -2,12 +2,12 @@
 
 <h1 align="center">Bottle Pet</h1>
 
-<p align="center"><b>There's a bottle in your menu bar. Something lives in it.</b></p>
+<p align="center"><b>There's a bottle in your menu bar. Something lives in it.</b><br>A little pet for your Mac, iPad and website.</p>
 
 <p align="center">
   <a href="https://github.com/dojohnso/BottlePet-releases/releases/latest/download/BottlePet.dmg"><b>⬇&nbsp; Download for Mac</b></a><br>
   <sub>Free · macOS 13 or later · Apple silicon and Intel</sub><br><br>
-  <a href="https://apps.apple.com/app/bottle-pet/id6851352373"><b>Get it for iPhone and iPad</b></a>
+  <a href="https://apps.apple.com/app/bottle-pet/id6851352373"><b>Get it for iPhone and iPad</b></a> · <a href="https://bottlepet.app/embed/"><b>Put one on your website</b></a>
 </p>
 
 Click the bottle and your pet pours out, looks around, and gets on with its day. It strolls along your Dock, hops between your windows, sits down for a think, and falls asleep when it feels like it.

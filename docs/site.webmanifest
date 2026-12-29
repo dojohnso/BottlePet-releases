@@ -1,7 +1,7 @@
 {
   "name": "Bottle Pet",
   "short_name": "Bottle Pet",
-  "description": "A desktop pet for your Mac that lives in a bottle in your menu bar.",
+  "description": "A little pet that lives in a bottle, for your Mac, iPad and website.",
   "start_url": "./",
   "display": "browser",
   "background_color": "#fdf1e2",
