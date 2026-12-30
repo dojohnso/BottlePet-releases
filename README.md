@@ -39,13 +39,15 @@ Your pet will carry that file somewhere for you. Pick a favorite folder, another
 
 ## Make your own
 
-Describe a creature and AI will draw it, give it a personality, and teach it to walk. Or start from one you have and ask for changes. When you love it, export it as a file and send it to a friend.
+Put a character together from 270 parts, or press Random until someone makes you laugh. No AI needed.
+
+Or describe a creature and AI will draw it, give it a personality, and teach it to walk. When you love it, export it as a file and send it to a friend.
 
 <p align="center"><img src="images/create.png" alt="Two characters made with AI: Herman the iguana and Grumblehum the mossy troll" width="100%"></p>
 
-<p align="center"><sub>Herman and Grumblehum, both made this way.</sub></p>
+<p align="center"><sub>Herman and Grumblehum, both made with AI.</sub></p>
 
-*Making characters needs [Claude Code](https://claude.com/product/claude-code) on your Mac, or your own Claude API key, which is billed to your account. Everything else works without either.*
+*Only the AI way needs [Claude Code](https://claude.com/product/claude-code) on your Mac, or your own Claude API key, which is billed to your account. Everything else works without either.*
 
 ## Or borrow someone else's
 
